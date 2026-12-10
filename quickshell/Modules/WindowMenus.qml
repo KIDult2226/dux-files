@@ -11,6 +11,9 @@ Item {
     required property var mainWindow
     required property Item anchorItem
 
+    // The popup a long press or right click raises on a file row.
+    property alias itemMenu: itemMenu
+
     function selectionIsDirectory() {
         const entries = mainWindow.selectedEntries();
         return entries.length > 0 && entries.every(entry => entry.isDir);

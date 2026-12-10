@@ -149,6 +149,7 @@ Item {
 
                         TapHandler {
                             acceptedButtons: Qt.MiddleButton
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                             onTapped: {
                                 if (overview.tabs.length > 1)
                                     overview.tabClosed(tabCard.index);

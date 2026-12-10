@@ -208,7 +208,11 @@ Item {
                     current: index === row.currentIndex
                     closable: row.tabs.length > 1
                     onWidthChanged: row.layout()
-                    onClicked: row.tabSelected(index)
+                    onClicked: {
+                        if (tab.touchLongPressed)
+                            return;
+                        row.tabSelected(index);
+                    }
                     onCloseRequested: row.tabClosed(index)
                     onDropHovered: row.tabDropHovered(index)
                     onDropped: drop => row.tabDropped(index, drop)

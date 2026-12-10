@@ -71,6 +71,8 @@ FilePlaceSection {
         onReordered: indices => BookmarksService.reorder(section.fullOrder(indices.map(index => section.bookmarks[index].path)))
 
         delegate: FilePlaceRow {
+            property bool touchLongPressed: false
+
             id: row
 
             required property var modelData
@@ -113,7 +115,11 @@ FilePlaceSection {
             springLoad: saved
             z: dragging ? 1 : 0
             opacity: dragging ? Theme.pendingOpacity : 1
-            onClicked: section.navigateRequested(target)
+            onClicked: {
+                if (touchLongPressed)
+                    return;
+                section.navigateRequested(target);
+            }
             onMiddleClicked: section.tabRequested(target)
             onDropped: drop => section.dropRequested(target, drop)
             onSpringLoaded: section.navigateRequested(target)
@@ -133,13 +139,23 @@ FilePlaceSection {
                 onTapped: point => row.presentMenu(row.mapToItem(section, point.position.x, point.position.y))
             }
 
-            // Touch has no right button: long-press opens the same menu, and
-            // taking the grab at the threshold cancels the button press so the
-            // release cannot navigate away.
+            // Touch has no right button: long-press opens the same menu. The
+            // release still clicks the row, so onClicked checks touchLongPressed
+            // before navigating.
             TapHandler {
                 acceptedDevices: PointerDevice.TouchScreen
                 longPressThreshold: 0.5
-                onLongPressed: row.presentMenu(row.mapToItem(section, point.position.x, point.position.y))
+                onLongPressed: {
+                    row.touchLongPressed = true;
+                    row.presentMenu(row.mapToItem(section, point.position.x, point.position.y));
+                }
+                onPressedChanged: {
+                    if (!pressed) {
+                        Qt.callLater(() => {
+                            row.touchLongPressed = false;
+                        });
+                    }
+                }
             }
 
             DragHandler {

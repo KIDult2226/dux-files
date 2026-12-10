@@ -13,6 +13,7 @@ StyledButton {
     property bool current: false
     property bool closable: true
     property bool dragging: false
+    property bool touchLongPressed: false
 
     signal closeRequested
     signal dropHovered
@@ -57,6 +58,7 @@ StyledButton {
 
     TapHandler {
         acceptedButtons: Qt.MiddleButton
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
         onTapped: {
             if (tab.closable)
                 tab.closeRequested();
@@ -70,12 +72,23 @@ StyledButton {
     }
 
     // Touch has no right button: a long press opens the same tab menu. The
-    // handler takes the grab at the threshold, which cancels the button's
-    // press so the release cannot also switch tabs.
+    // button still emits clicked on release, so TabRow checks touchLongPressed
+    // before switching tabs.
     TapHandler {
         acceptedDevices: PointerDevice.TouchScreen
         longPressThreshold: 0.5
-        onLongPressed: tab.menuRequested(point.position.x, point.position.y)
+        onLongPressed: {
+            tab.touchLongPressed = true;
+            tab.menuRequested(point.position.x, point.position.y);
+        }
+        onPressedChanged: {
+            if (!pressed) {
+                // The button's clicked lands on this release; clear after it.
+                Qt.callLater(() => {
+                    tab.touchLongPressed = false;
+                });
+            }
+        }
     }
 
     Keys.onPressed: event => {
