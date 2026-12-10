@@ -17,6 +17,7 @@ ShellRoot {
     property var view: null
     property bool ready: false
     property bool pdfChecked: false
+    property bool pinchChecked: false
 
     function check(label, actual, expected) {
         const ok = JSON.stringify(actual) === JSON.stringify(expected);
@@ -32,6 +33,15 @@ ShellRoot {
         if (failures === 0)
             log.info("FIXTURE PASS");
         Qt.callLater(Qt.quit);
+    }
+
+    property var steps: []
+
+    Connections {
+        target: fixture.view
+        function onStepRequested(direction) {
+            fixture.steps = fixture.steps.concat([direction]);
+        }
     }
 
     Item {
@@ -106,12 +116,16 @@ ShellRoot {
     }
 
     function findItem(item, predicate) {
-        for (const child of item.children ?? []) {
+        // Handlers hang off `data` rather than the visual children; only
+        // recurse into real Items so QQmlComponent internals are not walked.
+        for (const child of item.data ?? []) {
             if (predicate(child))
                 return child;
-            const match = findItem(child, predicate);
-            if (match)
-                return match;
+            if (child instanceof Item) {
+                const match = findItem(child, predicate);
+                if (match)
+                    return match;
+            }
         }
         return null;
     }
@@ -174,8 +188,59 @@ ShellRoot {
             fixture.pdfChecked = true;
         }
 
+        function test_pinch_zoom_and_scrim() {
+            const view = fixture.view;
+            fixture.steps = [];
+            view.present({
+                "path": FilePaths.fromUrl(Qt.resolvedUrl("preview.png")),
+                "name": "preview.png",
+                "mime": "image/png"
+            });
+            compare(view.open, true);
+            view.reset();
+
+            // The overlay carries a two-finger touch handler; pinch state is
+            // fed through the same zoom/pan functions as the buttons and the
+            // wheel.
+            const pinch = fixture.findItem(view, item => item.minimumPointCount === 2 && item.maximumPointCount === 2);
+            verify(pinch !== null);
+            compare(pinch.acceptedDevices, PointerDevice.TouchScreen);
+            view.pinchTo(1, 2);
+            compare(view.zoom, 2);
+            view.zoomBy(1);
+            compare(view.zoom, 2.5);
+            view.pinchTo(1, 100);
+            compare(view.zoom, 8);
+            view.pinchTo(1, 0.0001);
+            compare(view.zoom, 0.25);
+            view.reset();
+            compare(view.zoom, 1);
+
+            // Swipe paging asks the window for the neighbour; a zero step is
+            // not a request.
+            view.step(1);
+            view.step(-1);
+            view.step(0);
+            compare(fixture.steps, [1, -1]);
+
+            // The scrim closes on a tap outside the card, but never while a
+            // gesture owns the pointer or during its cooldown, and never when
+            // the tap lands on the card.
+            view.gestureActive = true;
+            view.dismissFromScrim(4, 4);
+            compare(view.open, true);
+            view.gestureActive = false;
+            view.dismissFromScrim(view.width / 2, view.height / 2);
+            compare(view.open, true);
+            view.dismissFromScrim(4, 4);
+            compare(view.open, false);
+            fixture.pinchChecked = true;
+        }
+
         function cleanupTestCase() {
             if (!fixture.pdfChecked)
+                fixture.failures++;
+            if (!fixture.pinchChecked)
                 fixture.failures++;
             fixture.view.destroy();
             fixture.finish();

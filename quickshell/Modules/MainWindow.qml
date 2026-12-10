@@ -285,6 +285,25 @@ FloatingWindow {
         return selectedEntries()[0] ?? null;
     }
 
+    // Swipe/step inside the large preview: walk the visible listing in order
+    // and land on the next entry the overlay knows how to render.
+    function previewStep(direction) {
+        const pane = activePane;
+        const current = preview.path;
+        const entries = pane?.body?.directory?.entries;
+        if (current === "" || !entries || entries.count === 0)
+            return;
+        const start = Math.max(0, pane.body.directory.indexOfPath(current));
+        for (let offset = 1; offset <= entries.count; offset++) {
+            const index = ((start + direction * offset) % entries.count + entries.count) % entries.count;
+            const entry = entries.get(index);
+            if (entry && preview.supports(entry)) {
+                preview.present(entry);
+                return;
+            }
+        }
+    }
+
     function editorContains(position) {
         const inTopbar = topbar.mapFromItem(surface, position.x, position.y);
         if (topbar.searchFocused && topbar.searchContains(inTopbar.x, inTopbar.y))
@@ -884,6 +903,7 @@ FloatingWindow {
 
             anchors.fill: parent
             onClosed: window.activePane.focusBody()
+            onStepRequested: direction => window.previewStep(direction)
         }
     }
 

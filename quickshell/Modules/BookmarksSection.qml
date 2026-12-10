@@ -83,6 +83,19 @@ FilePlaceSection {
             readonly property string target: section.targetOf(modelData)
             readonly property bool dragging: reorderList.draggingIndex === index
 
+            function presentMenu(point) {
+                switch (row.kind) {
+                case "recent":
+                    section.recentMenuRequested(point.x, point.y);
+                    return;
+                case "trash":
+                    section.trashMenuRequested(point.x, point.y);
+                    return;
+                default:
+                    section.menuRequested(row.modelData.path, point.x, point.y);
+                }
+            }
+
             width: reorderList.width
             label: recent ? I18n.tr("Recent", "recent files view header and sidebar entry") : trash ? I18n.tr("Trash", "trash view header and sidebar entry") : section.labelFor(modelData)
             glyph: recent ? "history" : ""
@@ -116,23 +129,24 @@ FilePlaceSection {
 
             TapHandler {
                 acceptedButtons: Qt.RightButton
-                onTapped: point => {
-                    const mapped = row.mapToItem(section, point.position.x, point.position.y);
-                    switch (row.kind) {
-                    case "recent":
-                        section.recentMenuRequested(mapped.x, mapped.y);
-                        return;
-                    case "trash":
-                        section.trashMenuRequested(mapped.x, mapped.y);
-                        return;
-                    default:
-                        section.menuRequested(row.modelData.path, mapped.x, mapped.y);
-                    }
-                }
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                onTapped: point => row.presentMenu(row.mapToItem(section, point.position.x, point.position.y))
+            }
+
+            // Touch has no right button: long-press opens the same menu, and
+            // taking the grab at the threshold cancels the button press so the
+            // release cannot navigate away.
+            TapHandler {
+                acceptedDevices: PointerDevice.TouchScreen
+                longPressThreshold: 0.5
+                onLongPressed: row.presentMenu(row.mapToItem(section, point.position.x, point.position.y))
             }
 
             DragHandler {
                 target: null
+                // Touch drags must scroll the sidebar; only the mouse/touchpad
+                // reorders saved places (touch uses the long-press menu).
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                 xAxis.enabled: false
                 enabled: reorderList.count > 1
                 onGrabChanged: (transition, point) => {

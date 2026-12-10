@@ -26,6 +26,14 @@ FilePlaceRow {
 
     TapHandler {
         acceptedButtons: Qt.RightButton
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
         onTapped: point => row.menuRequested(point.position.x, point.position.y)
+    }
+
+    // Touch equivalent of the right-click menu.
+    TapHandler {
+        acceptedDevices: PointerDevice.TouchScreen
+        longPressThreshold: 0.5
+        onLongPressed: row.menuRequested(point.position.x, point.position.y)
     }
 }

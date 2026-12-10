@@ -17,6 +17,9 @@ FocusScope {
     property real angle: 0
     property real panX: 0
     property real panY: 0
+    // True while a pinch or pan owns the pointer, plus a short cooldown so the
+    // release cannot be mistaken for a tap on the scrim and close the preview.
+    property bool gestureActive: false
 
     readonly property string path: entry?.path ?? ""
     readonly property string kind: open && entry ? PreviewView.kindFor(entry.mime) : ""
@@ -33,6 +36,7 @@ FocusScope {
     }
 
     signal closed
+    signal stepRequested(int direction)
 
     visible: open
     opacity: open ? 1 : 0
@@ -94,6 +98,26 @@ FocusScope {
         panTo(panX, panY);
     }
 
+    function pinchTo(startZoom, scale) {
+        zoom = PreviewView.pinchZoom(startZoom, scale);
+        panTo(panX, panY);
+    }
+
+    function step(direction) {
+        if (direction !== 0)
+            stepRequested(direction);
+    }
+
+    function cardContains(pointX, pointY) {
+        return pointX >= card.x && pointX <= card.x + card.width && pointY >= card.y && pointY <= card.y + card.height;
+    }
+
+    function dismissFromScrim(pointX, pointY) {
+        if (gestureActive || cardContains(pointX, pointY))
+            return;
+        dismiss();
+    }
+
     function rotateBy(step) {
         angle = PreviewView.normalizeAngle(angle + step);
         panTo(panX, panY);
@@ -142,8 +166,28 @@ FocusScope {
     }
 
     MouseArea {
+        id: scrim
+
         anchors.fill: parent
-        onClicked: overlay.dismiss()
+        onClicked: mouse => {
+            // Touch goes through the TapHandler below; the synthesized mouse
+            // stream after a gesture must never close the preview.
+            if (mouse.source !== Qt.MouseEventNotSynthesized)
+                return;
+            overlay.dismissFromScrim(mouse.x, mouse.y);
+        }
+
+        TapHandler {
+            acceptedDevices: PointerDevice.TouchScreen
+            onTapped: overlay.dismissFromScrim(point.position.x, point.position.y)
+        }
+    }
+
+    Timer {
+        id: gestureCooldown
+
+        interval: 350
+        onTriggered: overlay.gestureActive = false
     }
 
     Rectangle {
@@ -256,11 +300,75 @@ FocusScope {
                     originY = mouse.y;
                     startX = overlay.panX;
                     startY = overlay.panY;
+                    overlay.gestureActive = true;
                 }
                 onPositionChanged: mouse => {
                     if (!pressed)
                         return;
                     overlay.panTo(startX + mouse.x - originX, startY + mouse.y - originY);
+                }
+                onReleased: gestureCooldown.restart()
+                onCanceled: gestureCooldown.restart()
+            }
+
+            PinchHandler {
+                id: pinch
+
+                target: null
+                acceptedDevices: PointerDevice.TouchScreen
+                minimumPointCount: 2
+                maximumPointCount: 2
+                rotationAxis.enabled: false
+
+                property real startZoom: 1
+                property real startPanX: 0
+                property real startPanY: 0
+
+                onActiveChanged: {
+                    if (active) {
+                        startZoom = overlay.zoom;
+                        startPanX = overlay.panX;
+                        startPanY = overlay.panY;
+                        overlay.gestureActive = true;
+                        gestureCooldown.stop();
+                    } else {
+                        gestureCooldown.restart();
+                    }
+                }
+                onScaleChanged: {
+                    if (active)
+                        overlay.pinchTo(startZoom, activeScale);
+                }
+                onTranslationChanged: {
+                    if (!active)
+                        return;
+                    overlay.panTo(startPanX + activeTranslation.x, startPanY + activeTranslation.y);
+                }
+            }
+
+            DragHandler {
+                id: swipe
+
+                target: null
+                acceptedDevices: PointerDevice.TouchScreen
+                enabled: overlay.kind === "image" && overlay.zoom === 1 && !overlay.turned
+
+                property real dx: 0
+                property real dy: 0
+
+                onActiveChanged: {
+                    if (active) {
+                        dx = 0;
+                        dy = 0;
+                    } else {
+                        overlay.step(PreviewView.swipeStep(dx, dy, stage.width));
+                    }
+                }
+                onCentroidChanged: {
+                    if (!active)
+                        return;
+                    dx = centroid.scenePressPosition.x - centroid.scenePosition.x;
+                    dy = centroid.scenePressPosition.y - centroid.scenePosition.y;
                 }
             }
 

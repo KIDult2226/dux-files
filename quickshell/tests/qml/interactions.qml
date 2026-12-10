@@ -170,6 +170,16 @@ ShellRoot {
         signalName: "itemDragStarted"
     }
 
+    SignalSpy {
+        id: itemMenuSpy
+        signalName: "itemMenuRequested"
+    }
+
+    SignalSpy {
+        id: backgroundMenuSpy
+        signalName: "backgroundMenuRequested"
+    }
+
     TestCase {
         name: "Interactions"
         when: root.ready
@@ -368,6 +378,41 @@ ShellRoot {
             tryCompare(sidebarJobs, "visible", true);
             check(topbarJobs.visible, false);
             FileOpsService.jobs = [];
+
+            // Touch selection semantics: a long press selects the row and
+            // raises the item menu for that row only; taps afterwards toggle
+            // when touch selection is still active.
+            pane.menusEnabled = false;
+            pane.navigate("/tmp");
+            pane.setViewMode("grid");
+            entries(pane.body.directory);
+            itemMenuSpy.target = pane.body;
+            backgroundMenuSpy.target = pane.body;
+            itemMenuSpy.clear();
+            backgroundMenuSpy.clear();
+            pane.selection.clear();
+            pane.body.touchSelection = false;
+            tryVerify(() => pane.body.view !== null && pane.body.view.itemAtIndex(0) !== null);
+            const grid = pane.body.view;
+            grid.positionViewAtBeginning();
+            const touchTile = grid.itemAtIndex(0);
+            verify(touchTile !== null);
+            const centerX = touchTile.width / 2;
+            const centerY = touchTile.height / 2;
+            pane.body.itemLongPressed(grid, 0, centerX, centerY, Qt.NoModifier);
+            check(itemMenuSpy.count, 1);
+            check(backgroundMenuSpy.count, 0);
+            check(pane.selection.paths, ["/tmp/document0"]);
+            check(pane.body.touchSelection, true);
+            pane.body.click(1, Qt.ControlModifier);
+            check(pane.selection.paths.slice().sort(), ["/tmp/document0", "/tmp/document1"]);
+            pane.body.click(0, Qt.ControlModifier);
+            check(pane.selection.paths, ["/tmp/document1"]);
+            check(pane.body.touchSelection, true);
+            pane.body.backgroundMenuRequested(20, 20);
+            check(backgroundMenuSpy.count, 1);
+            check(pane.selection.paths, ["/tmp/document1"]);
+            pane.menusEnabled = true;
             root.log.info("FIXTURE PASS");
         }
     }

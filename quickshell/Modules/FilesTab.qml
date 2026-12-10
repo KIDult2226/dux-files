@@ -65,7 +65,17 @@ StyledButton {
 
     TapHandler {
         acceptedButtons: Qt.RightButton
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
         onTapped: point => tab.menuRequested(point.position.x, point.position.y)
+    }
+
+    // Touch has no right button: a long press opens the same tab menu. The
+    // handler takes the grab at the threshold, which cancels the button's
+    // press so the release cannot also switch tabs.
+    TapHandler {
+        acceptedDevices: PointerDevice.TouchScreen
+        longPressThreshold: 0.5
+        onLongPressed: tab.menuRequested(point.position.x, point.position.y)
     }
 
     Keys.onPressed: event => {
