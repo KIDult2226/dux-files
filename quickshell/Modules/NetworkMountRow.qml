@@ -9,6 +9,8 @@ FilePlaceRow {
     required property var modelData
     required property var host
 
+    property bool touchLongPressed: false
+
     signal menuRequested(real pointX, real pointY)
 
     label: modelData.name
@@ -19,7 +21,11 @@ FilePlaceRow {
     actionTooltip: FilesFormat.mountAction(modelData)
     busy: NetworkService.busyIds.includes(modelData.id)
     dropPath: modelData.mounted ? modelData.path : ""
-    onClicked: NetworkService.open(modelData, modelData.mounted || SettingsData.mountOnClick ? host.navigateRequested : null)
+    onClicked: {
+        if (touchLongPressed)
+            return;
+        NetworkService.open(modelData, modelData.mounted || SettingsData.mountOnClick ? host.navigateRequested : null);
+    }
     onMiddleClicked: NetworkService.open(modelData, host.tabRequested)
     onDropped: drop => host.dropRequested(modelData.path, drop)
     onSpringLoaded: host.navigateRequested(modelData.path)
@@ -35,6 +41,16 @@ FilePlaceRow {
     TapHandler {
         acceptedDevices: PointerDevice.TouchScreen
         longPressThreshold: 0.5
-        onLongPressed: row.menuRequested(point.position.x, point.position.y)
+        onLongPressed: {
+            row.touchLongPressed = true;
+            row.menuRequested(point.position.x, point.position.y);
+        }
+        onPressedChanged: {
+            if (!pressed) {
+                Qt.callLater(() => {
+                    row.touchLongPressed = false;
+                });
+            }
+        }
     }
 }
