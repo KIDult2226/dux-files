@@ -16,6 +16,7 @@ ShellRoot {
     property int failures: 0
     property var activated: []
     property int fakeWatches: 0
+    property string lastMode: ""
 
     function check(label, actual, expected) {
         if (JSON.stringify(actual) === JSON.stringify(expected)) {
@@ -156,7 +157,9 @@ ShellRoot {
                 return false;
             if (mode === "grid")
                 return v.minimumCellWidth !== undefined;
-            return v.rowPitch !== undefined && v.minimumCellWidth === undefined;
+            if (mode === "list")
+                return v.rowPitch !== undefined && v.minimumCellWidth === undefined;
+            return v.activeList !== undefined && v.activeList !== null;
         }
 
         function prepare(mode) {
@@ -167,8 +170,16 @@ ShellRoot {
             browser.body._lastTouchActivationPath = "";
             browser.body._lastTouchActivationTime = 0;
             root.activated = [];
-            tryVerify(() => modeViewReady(mode) && browser.body.view.count > 0);
-            const v = browser.body.view;
+            tryVerify(() => modeViewReady(mode) && (mode === "columns" ? browser.body.view.activeList.count : browser.body.view.count) > 0);
+            // The columns view is an overlay-heavy loader item; give it one
+            // frame more to drop before driving touch at the next view.
+            if (root.lastMode === "columns" && mode !== "columns")
+                wait(300);
+            else
+                wait(60);
+            root.lastMode = mode;
+            tryVerify(() => modeViewReady(mode));
+            const v = mode === "columns" ? browser.body.view.activeList : browser.body.view;
             v.positionViewAtBeginning();
             tryVerify(() => visibleAt(v, v.height / 2).item !== null);
             settle(v);
@@ -191,13 +202,13 @@ ShellRoot {
             const seq = touchEvent(v);
             seq.press(0, v, x, y);
             seq.commit();
-            wait(40);
+            wait(30);
             seq.move(0, v, x + 2, y);
             seq.commit();
-            wait(40);
+            wait(30);
             seq.move(0, v, x, y - 2);
             seq.commit();
-            wait(600);
+            wait(560);
             seq.release(0, v, x, y - 2);
             seq.commit();
             wait(120);
@@ -218,14 +229,14 @@ ShellRoot {
             seq.press(0, v, x, y);
             seq.commit();
             wait(30);
-            for (let step = 1; step <= 12; step++) {
-                seq.move(0, v, x, y - dy * step / 12);
+            for (let step = 1; step <= 10; step++) {
+                seq.move(0, v, x, y - dy * step / 10);
                 seq.commit();
-                wait(15);
+                wait(12);
             }
             seq.release(0, v, x, y - dy);
             seq.commit();
-            wait(200);
+            wait(180);
             settle(v);
         }
 
@@ -320,6 +331,10 @@ ShellRoot {
 
         function test_mixed_list() {
             mixed("list");
+        }
+
+        function test_mixed_columns() {
+            mixed("columns");
         }
 
         function cleanupTestCase() {
