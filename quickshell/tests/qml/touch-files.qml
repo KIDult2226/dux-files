@@ -196,6 +196,17 @@ ShellRoot {
             };
         }
 
+        function modeViewReady(mode) {
+            const v = browser.body.view;
+            if (!v)
+                return false;
+            if (mode === "grid")
+                return v.minimumCellWidth !== undefined;
+            if (mode === "list")
+                return v.rowPitch !== undefined && v.minimumCellWidth === undefined;
+            return v.activeList !== undefined && v.activeList !== null;
+        }
+
         function prepare(mode) {
             browser.viewMode = mode;
             browser.navigate("/home/me");
@@ -204,10 +215,11 @@ ShellRoot {
             browser.body._lastTouchActivationPath = "";
             browser.body._lastTouchActivationTime = 0;
             root.activated = [];
-            tryVerify(() => viewFor(mode) !== null && viewFor(mode).count > 0);
+            tryVerify(() => modeViewReady(mode) && viewFor(mode).count > 0);
             const v = viewFor(mode);
             v.positionViewAtBeginning();
             tryVerify(() => visibleAt(v, v.height / 2).item !== null);
+            settle(v);
             menuSpy.target = browser.body;
             menuSpy.clear();
             activatedSpy.target = v;
