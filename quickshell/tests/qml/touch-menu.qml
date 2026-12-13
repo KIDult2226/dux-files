@@ -78,6 +78,10 @@ ShellRoot {
         name: "TouchMenu"
         when: root.ready
 
+        SignalSpy { id: clickedSpy; signalName: "itemClicked" }
+        SignalSpy { id: longSpy; signalName: "itemLongPressed" }
+        SignalSpy { id: touchSpy; signalName: "itemTouchTapped" }
+
         function touchLong(v, x, y) {
             const seq = touchEvent(v);
             seq.press(0, v, x, y);
@@ -133,6 +137,84 @@ ShellRoot {
             touchTap(grid, p2.x, p2.y);
             check("the next tap toggles another row", pane.selection.paths.sort(), ["/tmp/document0", "/tmp/document1"]);
             check("touch selection survives the menu and the toggle", pane.body.touchSelection, true);
+        }
+
+        function test_mixed_mouse_touch_keyboard() {
+            const win = root.window;
+            const surface = win.contentItem.children.find(child => child.isFloatingWindowSurface === true);
+            SettingsData.motionDuration = -1;
+            win.minimumSize = Qt.size(1100, 760);
+            win.implicitWidth = 1100;
+            win.implicitHeight = 760;
+            tryCompare(surface, "width", 1100);
+            const pane = win.activePane;
+            pane.menusEnabled = true;
+            pane.navigate("/tmp");
+            pane.setViewMode("grid");
+            root.fill(pane.body.directory);
+            pane.selection.clear();
+            pane.body.touchSelection = false;
+            tryVerify(() => pane.body.view?.itemAtIndex(0) !== null);
+            const grid = pane.body.view;
+            grid.positionViewAtBeginning();
+            pane.focusBody();
+            tryVerify(() => pane.body.activeFocus);
+            clickedSpy.target = grid;
+            clickedSpy.clear();
+            longSpy.target = grid;
+            longSpy.clear();
+            touchSpy.target = grid;
+            touchSpy.clear();
+
+            const first = grid.itemAtIndex(1);
+            const p1 = first.mapToItem(grid, first.width / 2, first.height / 2);
+            mouseClick(grid, p1.x, p1.y, Qt.LeftButton, Qt.NoModifier);
+            wait(150);
+            check("mixed mouse click selects", pane.selection.paths, ["/tmp/document1"]);
+            check("mixed mouse click is one click", clickedSpy.count, 1);
+            check("mixed mouse click does not emit touch", touchSpy.count, 0);
+            check("mixed mouse click keeps focus", pane.body.activeFocus, true);
+
+            keyClick(Qt.Key_Right, Qt.NoModifier);
+            wait(150);
+            check("mixed keyboard continues after mouse", pane.selection.paths, ["/tmp/document2"]);
+            check("mixed keyboard after mouse keeps focus", pane.body.activeFocus, true);
+
+            const held = grid.itemAtIndex(5);
+            const hp = held.mapToItem(grid, held.width / 2, held.height / 2);
+            touchLong(grid, hp.x, hp.y);
+            check("mixed touch long selects", pane.selection.paths, ["/tmp/document5"]);
+            check("mixed touch long enters mode", pane.body.touchSelection, true);
+            check("mixed touch long opens one menu", win.menus.itemMenu.visible, true);
+            check("mixed touch long fires once", [longSpy.count, clickedSpy.count, touchSpy.count], [1, 1, 0]);
+
+            win.menus.itemMenu.close();
+            wait(150);
+            check("mixed menu close keeps selection", pane.selection.paths, ["/tmp/document5"]);
+            check("mixed menu close keeps touch mode", pane.body.touchSelection, true);
+            check("mixed menu close keeps focus", pane.body.activeFocus, true);
+
+            keyClick(Qt.Key_Right, Qt.NoModifier);
+            wait(150);
+            check("mixed keyboard continues after menu", pane.selection.paths, ["/tmp/document6"]);
+            check("mixed keyboard after menu keeps focus", pane.body.activeFocus, true);
+
+            const seventh = grid.itemAtIndex(7);
+            const sp = seventh.mapToItem(grid, seventh.width / 2, seventh.height / 2);
+            touchTap(grid, sp.x, sp.y);
+            check("mixed touch tap toggles after keyboard", pane.selection.paths.slice().sort(), ["/tmp/document6", "/tmp/document7"]);
+            check("mixed touch tap in mode is one click", clickedSpy.count, 2);
+            check("mixed touch tap in mode emits no touch signal", touchSpy.count, 0);
+            check("mixed touch tap in mode keeps focus", pane.body.activeFocus, true);
+
+            const second = grid.itemAtIndex(2);
+            const p2 = second.mapToItem(grid, second.width / 2, second.height / 2);
+            mouseClick(grid, p2.x, p2.y, Qt.LeftButton, Qt.NoModifier);
+            wait(150);
+            check("mixed plain mouse click after touch selects only it", pane.selection.paths, ["/tmp/document2"]);
+            check("mixed plain mouse click after touch leaves mode", pane.body.touchSelection, false);
+            check("mixed plain mouse click after touch is one click", clickedSpy.count, 3);
+            check("mixed plain mouse click after touch keeps focus", pane.body.activeFocus, true);
         }
 
         function cleanupTestCase() {
