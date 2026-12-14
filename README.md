@@ -11,6 +11,8 @@ Built with [Quickshell](https://quickshell.org/) and [Go](https://go.dev/)
 
 Dux Files is a standalone file manager for Wayland. A small Go daemon does the file work and a Quickshell UI sits on top of it. It looks and feels like the rest of the dux desktop and picks up Dux Shell's colors when DMS is running, but it works fine on its own.
 
+The [desktop fork](https://github.com/KIDult2226/desktop-env-forks) shares its file rows with Dux Shell. Tap to open, hold to enter selection, or swipe to scroll. A touch no longer also presses the mouse layer. This applies to list, grid and column views without a separate tablet mode.
+
 ## Features
 
 **Tabs, panes and views**
