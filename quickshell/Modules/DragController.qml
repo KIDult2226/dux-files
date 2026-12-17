@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell.Io
 import qs.Common
 import qs.Services
 import qs.DCommon.FileBrowser
@@ -19,6 +20,21 @@ Item {
     property bool grabDone: false
     property bool portalDone: false
     property bool launched: false
+    property int shelfNotifiedToken: 0
+
+    function setShelfDragActive(active, token) {
+        if (active) {
+            if (shelfNotifiedToken === token)
+                return;
+            shelfNotifiedToken = token;
+            shelfDragBegin.running = true;
+            return;
+        }
+        if (shelfNotifiedToken !== token)
+            return;
+        shelfNotifiedToken = 0;
+        shelfDragEnd.running = true;
+    }
 
     function applyDrop(paths, dest, action) {
         if (dest === TrashService.filesPath) {
@@ -54,8 +70,10 @@ Item {
         const token = dragToken;
         // Let the current input event/grab settle before starting the native drag.
         Qt.callLater(() => {
-            if (token !== DragService.generation || token !== dragToken)
+            if (token !== DragService.generation || token !== dragToken) {
+                setShelfDragActive(false, token);
                 return;
+            }
             dragSource.Drag.mimeData = DragService.mimeData(key);
             dragSource.Drag.imageSource = image;
             dragSource.Drag.hotSpot = Qt.point(dragGhost.width / 2, dragGhost.height / 2);
@@ -63,6 +81,7 @@ Item {
             dragSource.Drag.startDrag();
             dragSource.Drag.active = false;
             DragService.end();
+            setShelfDragActive(false, token);
         });
     }
 
@@ -77,6 +96,8 @@ Item {
         grabDone = false;
         portalDone = false;
         launched = false;
+        if (!internalOnly)
+            setShelfDragActive(true, dragToken);
         dragGhost.count = paths.length;
         dragGhost.iconName = entry?.iconName ?? "";
         dragGhost.thumbnail = entry?.thumbnail ?? "";
@@ -84,9 +105,12 @@ Item {
         dragGhost.path = entry?.path ?? "";
         dragGhost.isDir = entry?.isDir ?? false;
 
+        const grabToken = dragToken;
         const started = dragGhost.grabToImage(result => {
-            if (dragToken !== DragService.generation)
+            if (grabToken !== DragService.generation || grabToken !== dragToken) {
+                setShelfDragActive(false, grabToken);
                 return;
+            }
             grabUrl = result?.url ?? "";
             grabDone = true;
             launchDrag();
@@ -130,7 +154,7 @@ Item {
     Timer {
         id: portalFallback
 
-        interval: 200
+        interval: 80
         repeat: false
         onTriggered: {
             if (controller.launched || controller.dragToken !== DragService.generation)
@@ -138,6 +162,18 @@ Item {
             controller.portalDone = true;
             controller.launchDrag();
         }
+    }
+
+    Process {
+        id: shelfDragBegin
+        command: ["dms", "ipc", "call", "transferShelf", "dragBegin"]
+        onExited: running = false
+    }
+
+    Process {
+        id: shelfDragEnd
+        command: ["dms", "ipc", "call", "transferShelf", "dragEnd"]
+        onExited: running = false
     }
 
     Item {

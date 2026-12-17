@@ -283,6 +283,7 @@ ShellRoot {
                 wait(560);
                 check(mode + " long press drag selects the held row", browser.selection.paths, ["/home/me/" + browser.body.directory.entries.get(target.index).name]);
                 check(mode + " long press drag waits for release before menu", menuSpy.count, 0);
+                check(mode + " long press drag shows the draggable ghost preview", target.item.touchGhostVisible, true);
                 for (let step = 1; step <= 4; step++) {
                     seq.move(0, v, p.x, p.y - 15 * step);
                     seq.commit();
@@ -292,6 +293,7 @@ ShellRoot {
                 seq.commit();
                 wait(120);
                 check(mode + " long press drag starts file drag", dragSpy.count, 1);
+                check(mode + " long press drag hides preview once native drag starts", target.item.touchGhostVisible, false);
                 check(mode + " long press drag opens no menu", menuSpy.count, 0);
                 check(mode + " long press drag activates nothing", root.activated, []);
             }
