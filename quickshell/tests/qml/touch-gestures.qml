@@ -56,7 +56,7 @@ ShellRoot {
     readonly property var tree: {
         const out = {};
         out["/home/me"] = [];
-        for (let i = 0; i < 16; i++)
+        for (let i = 0; i < 80; i++)
             out["/home/me"].push(entry("/home/me", "folder" + i));
         return out;
     }
@@ -234,11 +234,11 @@ ShellRoot {
             seq.press(0, v, p.x, p.y);
             seq.commit();
             wait(540);
-            seq.move(0, v, p.x + 6, p.y + 4);
+            seq.move(0, v, p.x + 2, p.y + 1);
             seq.commit();
             wait(40);
             check("small move preview stays armed", target.item.touchGhostVisible, true);
-            seq.release(0, v, p.x + 6, p.y + 4);
+            seq.release(0, v, p.x + 2, p.y + 1);
             seq.commit();
             wait(80);
             check("small move keeps selection", browser.selection.paths, expected);
@@ -246,6 +246,72 @@ ShellRoot {
             check("small move hides preview", target.item.touchGhostVisible, false);
             check("small move opens no menu", [menuSpy.count, longSpy.count], [0, 0]);
             check("small move starts no drag or activation", [dragSpy.count, root.activated], [0, []]);
+        }
+
+        function test_slow_armed_drag_beats_flickable_and_recovers() {
+            const v = prepare();
+
+            // Unarmed slow movement must still scroll the Flickable, not drag.
+            const scrollStart = v.contentY;
+            let seq = touchEvent(v);
+            seq.press(0, v, v.width / 2, v.height - 60);
+            seq.commit();
+            wait(20);
+            for (let step = 1; step <= 20; step++) {
+                seq.move(0, v, v.width / 2, v.height - 60 - 3 * step);
+                seq.commit();
+                wait(10);
+            }
+            seq.release(0, v, v.width / 2, v.height - 120);
+            seq.commit();
+            wait(140);
+            settle(v);
+            check("unarmed slow move scrolls the view", v.contentY > scrollStart, true);
+            check("unarmed slow move starts no item drag", dragSpy.count, 0);
+
+            // Armed slow movement (3 logical px steps) must win over Flickable.
+            let target = visibleAt(v, v.height / 2);
+            let p = pointIn(v, target.item);
+            const expected = ["/home/me/" + browser.body.directory.entries.get(target.index).name];
+            let scrollBefore = v.contentY;
+            seq = touchEvent(v);
+            seq.press(0, v, p.x, p.y);
+            seq.commit();
+            wait(540);
+            check("slow armed press shows preview", target.item.touchGhostVisible, true);
+            check("slow armed press selects", browser.selection.paths, expected);
+            for (let step = 1; step <= 20; step++) {
+                seq.move(0, v, p.x, p.y - 3 * step);
+                seq.commit();
+                wait(10);
+            }
+            check("slow armed move starts item drag", dragSpy.count, 1);
+            check("slow armed move opens no menu", [menuSpy.count, longSpy.count], [0, 0]);
+            check("slow armed move hides local preview", target.item.touchGhostVisible, false);
+            check("slow armed move leaves the view unscrolled", Math.abs(v.contentY - scrollBefore) < 1, true);
+            seq.release(0, v, p.x, p.y - 60);
+            seq.commit();
+            wait(100);
+            settle(v);
+
+            // A second long-press drag in the same window must still recover.
+            target = visibleAt(v, v.height / 2);
+            p = pointIn(v, target.item);
+            seq = touchEvent(v);
+            seq.press(0, v, p.x, p.y);
+            seq.commit();
+            wait(540);
+            check("second slow armed press shows preview", target.item.touchGhostVisible, true);
+            for (let step = 1; step <= 20; step++) {
+                seq.move(0, v, p.x, p.y - 3 * step);
+                seq.commit();
+                wait(10);
+            }
+            check("second slow armed move starts another drag", dragSpy.count, 2);
+            check("second slow armed move opens no menu", menuSpy.count, 0);
+            seq.release(0, v, p.x, p.y - 60);
+            seq.commit();
+            wait(100);
         }
 
         function cleanupTestCase() {

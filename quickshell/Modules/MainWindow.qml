@@ -647,6 +647,7 @@ FloatingWindow {
                     pathEditing: window.activePane.editingPath
                     placeTitle: window.splitView ? window.title : window.activePane.placeTitle
                     selectionCount: window.activePane.editingPath ? 0 : window.selectedPaths().length
+                    touchSelection: window.activePane.body?.touchSelection === true
                     selectionBytes: window.activePane.body.selectedBytes()
                     selectionActions: !window.activePane.virtualActive && !window.activePane.archiveActive
                     showTabOverview: true

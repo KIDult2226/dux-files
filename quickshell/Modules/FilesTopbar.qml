@@ -40,6 +40,7 @@ Item {
     property bool hostsPath: false
     property string placeTitle: ""
     property int selectionCount: 0
+    property bool touchSelection: false
     property real selectionBytes: -1
     property bool selectionActions: true
     property bool showTabOverview: false
@@ -55,7 +56,7 @@ Item {
     readonly property bool searchNarrow: hostsPath && uncollapsedCenterWidth < FilesMetrics.searchCollapseBelow
     readonly property bool searchTakesAll: !hostsPath || (searchNarrow && (searchFocused || searchForced || search.text !== ""))
     readonly property bool searchCollapsed: searchNarrow && !searchTakesAll
-    readonly property bool selectionShown: hostsPath && selectionCount > 1
+    readonly property bool selectionShown: hostsPath && (selectionCount > 1 || (touchSelection && selectionCount > 0))
     readonly property string selectionText: {
         const items = I18n.tr("%1 selected", "count of selected items").arg(selectionCount);
         return selectionBytes < 0 ? items : `${items} · ${FileFormat.size(selectionBytes)}`;
