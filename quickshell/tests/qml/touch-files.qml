@@ -108,6 +108,7 @@ ShellRoot {
             showSidebar: false
             showNavigation: false
             viewMode: "grid"
+            dragEnabled: true
             onActivateRequested: entry => root.activated.push(entry.path)
         }
     }
@@ -126,6 +127,7 @@ ShellRoot {
 
         SignalSpy { id: menuSpy; signalName: "itemMenuRequested" }
         SignalSpy { id: activatedSpy; signalName: "itemTouchTapped" }
+        SignalSpy { id: dragSpy; signalName: "itemDragStarted" }
 
         function viewFor(mode) {
             return mode === "columns" ? (browser.body.view?.activeList ?? null) : browser.body.view;
@@ -224,6 +226,8 @@ ShellRoot {
             menuSpy.clear();
             activatedSpy.target = v;
             activatedSpy.clear();
+            dragSpy.target = v;
+            dragSpy.clear();
             return v;
         }
 
@@ -265,6 +269,31 @@ ShellRoot {
                     touchTap(v, ap.x, ap.y);
                     check(mode + " tap after scroll opens the visible row", root.activated, ["/home/me/" + browser.body.directory.entries.get(after.index).name]);
                 }
+            }
+        }
+
+        function test_long_press_drag_modes() {
+            for (const mode of ["list", "columns"]) {
+                const v = prepare(mode);
+                const target = visibleAt(v, v.height / 2);
+                const p = pointIn(v, target.item);
+                const seq = touchEvent(v);
+                seq.press(0, v, p.x, p.y);
+                seq.commit();
+                wait(560);
+                check(mode + " long press drag selects the held row", browser.selection.paths, ["/home/me/" + browser.body.directory.entries.get(target.index).name]);
+                check(mode + " long press drag waits for release before menu", menuSpy.count, 0);
+                for (let step = 1; step <= 4; step++) {
+                    seq.move(0, v, p.x, p.y - 15 * step);
+                    seq.commit();
+                    wait(10);
+                }
+                seq.release(0, v, p.x, p.y - 60);
+                seq.commit();
+                wait(120);
+                check(mode + " long press drag starts file drag", dragSpy.count, 1);
+                check(mode + " long press drag opens no menu", menuSpy.count, 0);
+                check(mode + " long press drag activates nothing", root.activated, []);
             }
         }
 
