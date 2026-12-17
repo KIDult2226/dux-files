@@ -102,6 +102,22 @@ ShellRoot {
             wait(150);
         }
 
+        function touchTwoFingerTap(v, x1, y1, x2, y2) {
+            const seq = touchEvent(v);
+            seq.press(0, v, x1, y1);
+            seq.press(1, v, x2, y2);
+            seq.commit();
+            wait(20);
+            seq.move(0, v, x1 + 2, y1);
+            seq.move(1, v, x2 - 2, y2);
+            seq.commit();
+            wait(20);
+            seq.release(0, v, x1 + 2, y1);
+            seq.release(1, v, x2 - 2, y2);
+            seq.commit();
+            wait(35);
+        }
+
         function test_long_press_menu_keeps_selection() {
             const win = root.window;
             const surface = win.contentItem.children.find(child => child.isFloatingWindowSurface === true);
@@ -126,12 +142,35 @@ ShellRoot {
             check("long press selects the row", pane.selection.paths, ["/tmp/document0"]);
             check("long press enters touch selection", pane.body.touchSelection, true);
             const menu = win.menus.itemMenu;
-            check("long press opens the item menu", menu?.visible, true);
+            check("long press opens no item menu", menu?.visible, false);
+            check("long press emits no long-press menu signal", longSpy.count, 0);
+
+            // A two-finger tap anywhere in the file view opens the selected
+            // item's context menu without changing selection.
+            const tx = grid.width / 2;
+            const ty = grid.height - 28;
+            touchTwoFingerTap(grid, tx - 32, ty, tx + 32, ty);
+            wait(320);
+            check("two-finger tap opens the item menu", menu?.visible, true);
+            check("two-finger menu keeps the selection", pane.selection.paths, ["/tmp/document0"]);
+            check("two-finger menu keeps touch selection", pane.body.touchSelection, true);
             if (menu)
                 menu.close();
             wait(150);
             check("closing the menu keeps the selection", pane.selection.paths, ["/tmp/document0"]);
             check("closing the menu keeps touch selection", pane.body.touchSelection, true);
+
+            // Two rapid two-finger taps also open the selected item menu.
+            touchTwoFingerTap(grid, tx - 32, ty, tx + 32, ty);
+            wait(40);
+            touchTwoFingerTap(grid, tx - 32, ty, tx + 32, ty);
+            wait(80);
+            check("two-finger double tap opens the item menu", menu?.visible, true);
+            check("two-finger double tap keeps the selection", pane.selection.paths, ["/tmp/document0"]);
+            if (menu)
+                menu.close();
+            wait(150);
+
             const second = grid.itemAtIndex(1);
             const p2 = second.mapToItem(grid, second.width / 2, second.height / 2);
             touchTap(grid, p2.x, p2.y);
@@ -185,9 +224,14 @@ ShellRoot {
             touchLong(grid, hp.x, hp.y);
             check("mixed touch long selects", pane.selection.paths, ["/tmp/document5"]);
             check("mixed touch long enters mode", pane.body.touchSelection, true);
-            check("mixed touch long opens one menu", win.menus.itemMenu.visible, true);
-            check("mixed touch long fires once", [longSpy.count, clickedSpy.count, touchSpy.count], [1, 1, 0]);
+            check("mixed touch long opens no menu", win.menus.itemMenu.visible, false);
+            check("mixed touch long fires no menu signal", [longSpy.count, clickedSpy.count, touchSpy.count], [0, 1, 0]);
 
+            const tx = grid.width / 2;
+            const ty = grid.height - 28;
+            touchTwoFingerTap(grid, tx - 32, ty, tx + 32, ty);
+            wait(320);
+            check("mixed two-finger tap opens the item menu", win.menus.itemMenu.visible, true);
             win.menus.itemMenu.close();
             wait(150);
             check("mixed menu close keeps selection", pane.selection.paths, ["/tmp/document5"]);
