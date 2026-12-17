@@ -128,6 +128,7 @@ ShellRoot {
         SignalSpy { id: menuSpy; signalName: "itemMenuRequested" }
         SignalSpy { id: activatedSpy; signalName: "itemTouchTapped" }
         SignalSpy { id: dragSpy; signalName: "itemDragStarted" }
+        SignalSpy { id: longSpy; signalName: "itemLongPressed" }
 
         function viewFor(mode) {
             return mode === "columns" ? (browser.body.view?.activeList ?? null) : browser.body.view;
@@ -228,6 +229,8 @@ ShellRoot {
             activatedSpy.clear();
             dragSpy.target = v;
             dragSpy.clear();
+            longSpy.target = v;
+            longSpy.clear();
             return v;
         }
 
@@ -247,7 +250,7 @@ ShellRoot {
                 touchLong(v, hp.x, hp.y);
                 check(mode + " long press selects the held row", browser.selection.paths, ["/home/me/" + browser.body.directory.entries.get(held.index).name]);
                 check(mode + " long press enters touch selection", browser.body.touchSelection, true);
-                check(mode + " long press opens one menu", menuSpy.count, 1);
+                check(mode + " long press opens no menu", [menuSpy.count, longSpy.count], [0, 0]);
 
                 const next = visibleAt(v, v.height / 2 + (v.cellHeight ?? v.rowHeight ?? 60));
                 if (next.item !== null && next.index !== held.index) {
@@ -282,8 +285,8 @@ ShellRoot {
                 seq.commit();
                 wait(560);
                 check(mode + " long press drag selects the held row", browser.selection.paths, ["/home/me/" + browser.body.directory.entries.get(target.index).name]);
-                check(mode + " long press drag waits for release before menu", menuSpy.count, 0);
                 check(mode + " long press drag shows the draggable ghost preview", target.item.touchGhostVisible, true);
+                check(mode + " long press drag opens no menu yet", [menuSpy.count, longSpy.count], [0, 0]);
                 for (let step = 1; step <= 4; step++) {
                     seq.move(0, v, p.x, p.y - 15 * step);
                     seq.commit();
@@ -294,7 +297,7 @@ ShellRoot {
                 wait(120);
                 check(mode + " long press drag starts file drag", dragSpy.count, 1);
                 check(mode + " long press drag hides preview once native drag starts", target.item.touchGhostVisible, false);
-                check(mode + " long press drag opens no menu", menuSpy.count, 0);
+                check(mode + " long press drag opens no menu", [menuSpy.count, longSpy.count], [0, 0]);
                 check(mode + " long press drag activates nothing", root.activated, []);
             }
         }

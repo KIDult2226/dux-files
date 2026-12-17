@@ -269,7 +269,7 @@ ShellRoot {
             touchLong(v, hp.x, hp.y);
             check(mode + " mixed touch long selects", browser.selection.paths, [heldPath]);
             check(mode + " mixed touch long enters mode", browser.body.touchSelection, true);
-            check(mode + " mixed touch long fires once", [longSpy.count, clickedSpy.count, touchSpy.count], [1, 0, 0]);
+            check(mode + " mixed touch long opens no menu", [longSpy.count, clickedSpy.count, touchSpy.count, menuSpy.count], [0, 0, 0, 0]);
             check(mode + " mixed touch long keeps focus", browser.body.activeFocus, true);
 
             const ctrlItem = itemNear(v, held.index, 1);
