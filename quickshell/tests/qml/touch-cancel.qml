@@ -107,6 +107,7 @@ ShellRoot {
             showSidebar: false
             showNavigation: false
             viewMode: "grid"
+            dragEnabled: true
             onActivateRequested: entry => {}
         }
     }
@@ -127,6 +128,7 @@ ShellRoot {
         SignalSpy { id: clickedSpy; signalName: "itemClicked" }
         SignalSpy { id: longSpy; signalName: "itemLongPressed" }
         SignalSpy { id: touchSpy; signalName: "itemTouchTapped" }
+        SignalSpy { id: dragSpy; signalName: "itemDragStarted" }
 
         function settle(v) {
             for (let i = 0; i < 40; i++) {
@@ -166,6 +168,8 @@ ShellRoot {
             longSpy.clear();
             touchSpy.target = v;
             touchSpy.clear();
+            dragSpy.target = v;
+            dragSpy.clear();
             return v;
         }
 
@@ -233,9 +237,9 @@ ShellRoot {
             seq.press(0, v, p.x, p.y);
             seq.commit();
             wait(620);
-            check("long press before drag fires once", longSpy.count, 1);
             check("long press before drag selects", browser.selection.paths, [pathAt(target.index)]);
-            check("long press before drag opens one menu", menuSpy.count, 1);
+            check("long press before drag stays in touch mode", browser.body.touchSelection, true);
+            check("long press before drag waits for release before opening a menu", [menuSpy.count, longSpy.count], [0, 0]);
             for (let step = 1; step <= 8; step++) {
                 seq.move(0, v, p.x, p.y - 15 * step);
                 seq.commit();
@@ -246,11 +250,12 @@ ShellRoot {
             wait(180);
             settle(v);
             wait(650);
-            check("drag after long press does not re-fire long press", longSpy.count, 1);
-            check("drag after long press does not tap", [touchSpy.count, clickedSpy.count], [0, 0]);
-            check("drag after long press does not add a menu", menuSpy.count, 1);
-            check("drag after long press keeps selection", browser.selection.paths, [pathAt(target.index)]);
-            check("drag after long press keeps touch mode", browser.body.touchSelection, true);
+            check("long press drag starts one file drag", dragSpy.count, 1);
+            check("long press drag does not fire long-press menu", longSpy.count, 0);
+            check("long press drag does not tap", [touchSpy.count, clickedSpy.count], [0, 0]);
+            check("long press drag opens no menu", menuSpy.count, 0);
+            check("long press drag keeps selection", browser.selection.paths, [pathAt(target.index)]);
+            check("long press drag keeps touch mode", browser.body.touchSelection, true);
 
             const after = visibleAt(v, v.height / 2);
             check("long drag leaves a visible row", after.item !== null, true);

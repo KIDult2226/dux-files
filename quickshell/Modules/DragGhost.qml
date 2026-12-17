@@ -17,6 +17,8 @@ Rectangle {
 
     implicitWidth: body.implicitWidth + Theme.spacingS * 2
     implicitHeight: FilesMetrics.dragGhostSize + Theme.spacingS * 2
+    width: implicitWidth
+    height: implicitHeight
     radius: Theme.cornerRadiusL
     color: Theme.chipSurface
     border.width: Theme.outlineWidth
