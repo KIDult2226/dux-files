@@ -141,6 +141,7 @@ ShellRoot {
             touchLong(grid, p.x, p.y);
             check("long press selects the row", pane.selection.paths, ["/tmp/document0"]);
             check("long press enters touch selection", pane.body.touchSelection, true);
+            check("single touch selection shows the selection actions", [win.selectionBarShown, pane.body.touchSelection, pane.selection.count], [true, true, 1]);
             const menu = win.menus.itemMenu;
             check("long press opens no item menu", menu?.visible, false);
             check("long press emits no long-press menu signal", longSpy.count, 0);
@@ -176,6 +177,11 @@ ShellRoot {
             touchTap(grid, p2.x, p2.y);
             check("the next tap toggles another row", pane.selection.paths.sort(), ["/tmp/document0", "/tmp/document1"]);
             check("touch selection survives the menu and the toggle", pane.body.touchSelection, true);
+            check("multi selection keeps the selection actions", [win.selectionBarShown, pane.selection.count], [true, 2]);
+            pane.selection.clear();
+            wait(120);
+            check("clearing selection hides the selection actions", [win.selectionBarShown, pane.body.touchSelection, pane.selection.count], [false, false, 0]);
+            check("clearing selection leaves touch selection", pane.body.touchSelection, false);
         }
 
         function test_mixed_mouse_touch_keyboard() {
@@ -210,6 +216,7 @@ ShellRoot {
             mouseClick(grid, p1.x, p1.y, Qt.LeftButton, Qt.NoModifier);
             wait(150);
             check("mixed mouse click selects", pane.selection.paths, ["/tmp/document1"]);
+            check("mixed mouse click uses single selection actions", [pane.body.touchSelection, win.selectionBarShown, pane.selection.count], [false, true, 1]);
             check("mixed mouse click is one click", clickedSpy.count, 1);
             check("mixed mouse click does not emit touch", touchSpy.count, 0);
             check("mixed mouse click keeps focus", pane.body.activeFocus, true);

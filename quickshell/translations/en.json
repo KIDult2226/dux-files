@@ -4174,5 +4174,29 @@
     "context": "zoom thumbnails tiles",
     "reference": "Modules/Settings/SettingsContent.qml:983",
     "comment": "settings search keywords, space separated, add synonyms in your language"
+  },
+  {
+    "term": "Off leaves decorations to the compositor. Applies to new windows.",
+    "context": "Off leaves decorations to the compositor. Applies to new windows.",
+    "reference": "Modules/Settings/SettingsContent.qml:1287",
+    "comment": "window title bars toggle description"
+  },
+  {
+    "term": "Open in the other pane",
+    "context": "Open in the other pane",
+    "reference": "Common/FileActions.qml:58",
+    "comment": "context menu entry opening a folder beside the current one"
+  },
+  {
+    "term": "Title bars",
+    "context": "Title bars",
+    "reference": "Modules/Settings/SettingsContent.qml:1285",
+    "comment": "window title bars toggle label"
+  },
+  {
+    "term": "decorations csd window header",
+    "context": "decorations csd window header",
+    "reference": "Modules/Settings/SettingsContent.qml:1286",
+    "comment": "settings search keywords, space separated, add synonyms in your language"
   }
 ]
