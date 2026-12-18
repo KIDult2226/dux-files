@@ -1,8 +1,8 @@
 # 本地改动说明（KIDult2226/dux-files）
 
-上游：`duxlabs-dev/dux-files`  
-工作分支：`pr/touch-scroll`（`deb063a`）  
-PR：<https://github.com/duxlabs-dev/dux-files/pull/150>  
+上游：`duxlabs-dev/dux-files`
+工作分支：`pr/touch-scroll`（`deb063a`）
+PR：<https://github.com/duxlabs-dev/dux-files/pull/150>
 完整汇总：<https://github.com/KIDult2226/desktop-env-forks>
 
 ## 目标
