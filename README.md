@@ -1,3 +1,18 @@
+> [!IMPORTANT]
+> **Y900 / 8E (SM8750) fork modifications** — maintained by [KIDult2226](https://github.com/KIDult2226) · part of the [Y900 / TB522FU Linux porting hub](https://github.com/KIDult2226/y900-porting).
+>
+> **通用 / Universal**
+> - Unified touch/mouse selection and scrolling, Flickable scroll ownership, removal of long-press context-menu conflict, two-finger tap menu, single-selection top bar, 3px touch drag threshold.
+> - Chinese UI translations, QML regression fixtures and CI runner support.
+>
+> **Y900 / 8E (SM8750) 专用 / specific**
+> - Y900 touch drag-and-drop ghost, right-edge transfer-shelf peek/drop, 3x HiDPI layout and keyboard/touch parity.
+> - Y900 package `dux-files-touch-2.1.0.r272.g0df148cf-1-aarch64`.
+>
+> **Branch**: `integration/desktop` · **Release**: [`y900-20261218`](https://github.com/KIDult2226/dux-files/releases/tag/y900-20261218) · PRs: duxlabs-dev/dux-files#150 and duxlabs-dev/dux-qml-common#81.
+
+---
+
 # Dux Files
 
 <div align="center">
