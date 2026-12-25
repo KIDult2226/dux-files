@@ -4,7 +4,6 @@ import QtQuick
 import qs.Common
 import qs.Services
 import qs.DCommon.Common
-import qs.DCommon.FileBrowser
 import qs.DCommon.Widgets
 
 DMenu {
@@ -12,6 +11,7 @@ DMenu {
 
     property int selectionCount: 0
     property bool lazy: false
+    property bool live: false
     property bool hasDirectory: false
     property bool singleImage: false
     property bool hasClipboard: false

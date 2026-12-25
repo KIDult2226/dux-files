@@ -157,8 +157,6 @@ Item {
     FileContextMenu {
         id: itemMenu
 
-        property bool live: false
-
         anchorItem: menus
         lazy: true
         forPicker: true

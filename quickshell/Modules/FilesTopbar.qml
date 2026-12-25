@@ -48,17 +48,19 @@ Item {
     property bool searchForced: false
     property bool pathEditing: false
 
-    readonly property bool menuVisible: menuLoader.active && menuLoader.item.visible
+    property FilesTopbarMenu menu: null
+
+    readonly property bool menuVisible: menu !== null && menu.visible
 
     function openMenu(button, which) {
         if (!menuLoader.active)
             menuLoader.active = true;
-        menuLoader.item.toggle(button, which);
+        menu.toggle(button, which);
     }
 
     function closeMenu() {
-        if (menuLoader.active)
-            menuLoader.item.close();
+        if (menu !== null)
+            menu.close();
     }
 
     readonly property alias pathSlot: pathSlot
@@ -552,9 +554,22 @@ Item {
             asynchronous: false
             source: "FilesTopbarMenu.qml"
             onLoaded: {
-                item.topbar = topbar;
-                item.anchor = overflowButton;
+                topbar.menu = item;
             }
+        }
+
+        Binding {
+            target: menuLoader.item
+            property: "topbar"
+            value: topbar
+            when: menuLoader.active
+        }
+
+        Binding {
+            target: menuLoader.item
+            property: "anchor"
+            value: overflowButton
+            when: menuLoader.active
         }
     }
 

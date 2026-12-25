@@ -192,9 +192,6 @@ Item {
     FileContextMenu {
         id: itemMenu
 
-        // The rows rebuild on every input change, so the inputs only follow the selection while the menu is up.
-        property bool live: false
-
         anchorItem: menus.anchorItem
         lazy: true
         selectionCount: live ? menus.mainWindow.selectedPaths().length : 0

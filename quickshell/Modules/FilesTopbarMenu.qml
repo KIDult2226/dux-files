@@ -4,7 +4,6 @@ import QtQuick
 import qs.Common
 import qs.Services
 import qs.DCommon.Widgets
-import qs.DCommon.FileBrowser
 
 DMenu {
     id: menu
@@ -15,10 +14,10 @@ DMenu {
 
     readonly property bool viewOnly: section === "view"
     readonly property bool moreRows: section === "more"
-    readonly property bool foldedView: moreRows && (topbar.compact || !topbar.showViewControls)
-    readonly property bool modeRows: viewOnly || (foldedView && topbar.showViewControls)
+    readonly property bool foldedView: moreRows && (menu.topbar.compact || !menu.topbar.showViewControls)
+    readonly property bool modeRows: viewOnly || (foldedView && menu.topbar.showViewControls)
     readonly property bool viewRows: viewOnly || foldedView
-    readonly property bool folderRows: viewRows && topbar.folderRemembered
+    readonly property bool folderRows: viewRows && menu.topbar.folderRemembered
 
     x: anchor ? anchor.parent.x + anchor.x + anchor.width - width : 0
     y: anchor ? anchor.parent.y + anchor.y + anchor.height + Theme.spacingXS : 0
@@ -39,7 +38,7 @@ DMenu {
     }
 
     Repeater {
-        model: topbar.viewModes
+        model: menu.topbar.viewModes
 
         DMenuItem {
             required property var modelData
@@ -47,8 +46,8 @@ DMenu {
             visible: menu.modeRows
             text: modelData.label
             iconName: modelData.icon
-            checked: topbar.viewMode === modelData.value
-            onClicked: menu.pick(() => topbar.viewModeSelected(modelData.value))
+            checked: menu.topbar.viewMode === modelData.value
+            onClicked: menu.pick(() => menu.topbar.viewModeSelected(modelData.value))
         }
     }
 
@@ -60,14 +59,14 @@ DMenu {
         visible: menu.viewRows
         text: I18n.tr("Zoom in", "menu entry making the file view bigger")
         iconName: "zoom_in"
-        onClicked: topbar.zoomRequested(1)
+        onClicked: menu.topbar.zoomRequested(1)
     }
 
     DMenuItem {
         visible: menu.viewRows
         text: I18n.tr("Zoom out", "menu entry making the file view smaller")
         iconName: "zoom_out"
-        onClicked: topbar.zoomRequested(-1)
+        onClicked: menu.topbar.zoomRequested(-1)
     }
 
     DMenuDivider {
@@ -76,54 +75,54 @@ DMenu {
 
     DMenuItem {
         visible: menu.modeRows
-        text: topbar.previewLabel
+        text: menu.topbar.previewLabel
         iconName: "view_sidebar"
-        checked: topbar.previewOpen
-        onClicked: menu.pick(() => topbar.previewToggled())
+        checked: menu.topbar.previewOpen
+        onClicked: menu.pick(() => menu.topbar.previewToggled())
     }
 
     DMenuItem {
-        visible: menu.viewRows && topbar.previewExpandable
-        text: topbar.previewExpandLabel
+        visible: menu.viewRows && menu.topbar.previewExpandable
+        text: menu.topbar.previewExpandLabel
         iconName: "open_in_full"
-        onClicked: menu.pick(() => topbar.previewExpandRequested())
+        onClicked: menu.pick(() => menu.topbar.previewExpandRequested())
     }
 
     DMenuItem {
-        visible: menu.foldedView && topbar.showSplit
+        visible: menu.foldedView && menu.topbar.showSplit
         text: I18n.tr("Split view", "tooltip on the button showing a second pane")
         iconName: "splitscreen_vertical_add"
-        checked: topbar.splitView
-        onClicked: menu.pick(() => topbar.splitToggled())
+        checked: menu.topbar.splitView
+        onClicked: menu.pick(() => menu.topbar.splitToggled())
     }
 
     DMenuItem {
         id: columnsRow
 
-        visible: menu.viewRows && topbar.allowColumns && topbar.viewMode === "list" && !topbar.virtualActive && !topbar.resultsActive
+        visible: menu.viewRows && menu.topbar.allowColumns && menu.topbar.viewMode === "list" && !menu.topbar.virtualActive && !menu.topbar.resultsActive
         text: I18n.tr("Columns", "view menu entry choosing which list columns are shown")
         iconName: "view_column"
         submenu: true
-        onClicked: topbar.columnsMenuRequested(menu, columnsRow)
+        onClicked: menu.topbar.columnsMenuRequested(menu, columnsRow)
     }
 
     DMenuDivider {
-        visible: menu.viewOnly && topbar.folderRemembered
+        visible: menu.viewOnly && menu.topbar.folderRemembered
     }
 
     DMenuItem {
         visible: menu.folderRows
-        text: topbar.useForAllLabel
+        text: menu.topbar.useForAllLabel
         iconName: "done_all"
-        onClicked: menu.pick(() => topbar.useForAllFoldersRequested())
+        onClicked: menu.pick(() => menu.topbar.useForAllFoldersRequested())
     }
 
     DMenuItem {
         visible: menu.folderRows
-        enabled: topbar.folderHasSettings
-        text: topbar.resetFolderLabel
+        enabled: menu.topbar.folderHasSettings
+        text: menu.topbar.resetFolderLabel
         iconName: "restart_alt"
-        onClicked: menu.pick(() => topbar.resetFolderRequested())
+        onClicked: menu.pick(() => menu.topbar.resetFolderRequested())
     }
 
     DMenuDivider {
@@ -131,81 +130,81 @@ DMenu {
     }
 
     DMenuItem {
-        visible: menu.moreRows && !topbar.creationBlocked
+        visible: menu.moreRows && !menu.topbar.creationBlocked
         text: FileActions.label("newFolder")
         iconName: FileActions.icon("newFolder")
-        onClicked: menu.pick(() => topbar.newFolderRequested())
+        onClicked: menu.pick(() => menu.topbar.newFolderRequested())
     }
 
     DMenuItem {
         id: newDocumentRow
 
-        visible: menu.moreRows && !topbar.creationBlocked
+        visible: menu.moreRows && !menu.topbar.creationBlocked
         text: FileActions.label("newDocument")
         iconName: FileActions.icon("newDocument")
         submenu: true
-        onClicked: topbar.newDocumentRequested(menu, newDocumentRow)
+        onClicked: menu.topbar.newDocumentRequested(menu, newDocumentRow)
     }
 
     DMenuDivider {
-        visible: menu.moreRows && !topbar.creationBlocked
+        visible: menu.moreRows && !menu.topbar.creationBlocked
     }
 
     DMenuItem {
         visible: menu.moreRows
         text: FileActions.label("newWindow")
         iconName: FileActions.icon("newWindow")
-        onClicked: menu.pick(() => topbar.newWindowRequested())
+        onClicked: menu.pick(() => menu.topbar.newWindowRequested())
     }
 
     DMenuItem {
-        visible: menu.moreRows && !topbar.creationBlocked
+        visible: menu.moreRows && !menu.topbar.creationBlocked
         text: FileActions.label("properties")
         iconName: FileActions.icon("properties")
-        onClicked: menu.pick(() => topbar.propertiesRequested())
+        onClicked: menu.pick(() => menu.topbar.propertiesRequested())
     }
 
     DMenuItem {
         visible: menu.moreRows
-        enabled: !topbar.virtualActive
+        enabled: !menu.topbar.virtualActive
         text: FileActions.label("copyPath")
         iconName: FileActions.icon("copyPath")
-        onClicked: menu.pick(() => topbar.copyPathRequested())
+        onClicked: menu.pick(() => menu.topbar.copyPathRequested())
     }
 
     DMenuItem {
         visible: menu.moreRows
         text: FileActions.label("reload")
         iconName: FileActions.icon("reload")
-        onClicked: menu.pick(() => topbar.reloadRequested())
+        onClicked: menu.pick(() => menu.topbar.reloadRequested())
     }
 
     DMenuItem {
         visible: menu.moreRows && SandboxService.available("terminal")
-        enabled: !topbar.creationBlocked
+        enabled: !menu.topbar.creationBlocked
         text: FileActions.label("openTerminal")
         iconName: FileActions.icon("openTerminal")
-        onClicked: menu.pick(() => topbar.terminalRequested())
+        onClicked: menu.pick(() => menu.topbar.terminalRequested())
     }
 
     DMenuItem {
         visible: menu.moreRows
         text: FileActions.label("shortcuts")
         iconName: FileActions.icon("shortcuts")
-        onClicked: menu.pick(() => topbar.shortcutsRequested())
+        onClicked: menu.pick(() => menu.topbar.shortcutsRequested())
     }
 
     DMenuItem {
         visible: menu.moreRows
         text: FileActions.label("settings")
         iconName: FileActions.icon("settings")
-        onClicked: menu.pick(() => topbar.settingsRequested())
+        onClicked: menu.pick(() => menu.topbar.settingsRequested())
     }
 
     DMenuItem {
         visible: menu.moreRows
         text: FileActions.label("closeWindow")
         iconName: FileActions.icon("closeWindow")
-        onClicked: menu.pick(() => topbar.closeWindowRequested())
+        onClicked: menu.pick(() => menu.topbar.closeWindowRequested())
     }
 }
