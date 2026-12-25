@@ -913,6 +913,10 @@ FloatingWindow {
                             onFadeChanged: selectionBar.fade = fade
                             onCleared: window.activePane.selection.clear()
                             onActionRequested: action => window.actions.runAction(action)
+                            onMenuRequested: source => {
+                                window.activePane.focusBody();
+                                window.menus.showSelectionMenu(source);
+                            }
                         }
                     }
                 }

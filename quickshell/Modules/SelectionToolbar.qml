@@ -23,6 +23,7 @@ Item {
 
     signal cleared
     signal actionRequested(string action)
+    signal menuRequested(var source)
 
     // Held while fading out; delayed so a count that changes before shown does not leak in.
     Binding on countText {
@@ -158,6 +159,15 @@ Item {
                     tooltipText: FileActions.label(modelData)
                     onClicked: toolbar.actionRequested(modelData)
                 }
+            }
+
+            ToolButton {
+                id: menuButton
+
+                objectName: "selectionMenuButton"
+                iconName: "more_vert"
+                tooltipText: I18n.tr("Open the context menu", "keyboard shortcut")
+                onClicked: toolbar.menuRequested(menuButton)
             }
         }
     }

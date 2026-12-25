@@ -633,6 +633,10 @@ FloatingWindow {
                         actionsShown: false
                         onFadeChanged: selectionBar.fade = fade
                         onCleared: pane.selection.clear()
+                        onMenuRequested: source => {
+                            pane.focusBody();
+                            menus.showSelectionMenu(source);
+                        }
                     }
                 }
             }
