@@ -26,6 +26,34 @@ ShellRoot {
         log.error("FAIL " + label + ": got " + JSON.stringify(actual) + " want " + JSON.stringify(expected));
     }
 
+    function findIn(item, type) {
+        if (!item)
+            return null;
+        if (item instanceof type)
+            return item;
+        const kids = item.children ?? [];
+        for (let i = 0; i < kids.length; i++) {
+            const found = findIn(kids[i], type);
+            if (found)
+                return found;
+        }
+        return null;
+    }
+
+    function findObject(item, name) {
+        if (!item)
+            return null;
+        if (item.objectName === name)
+            return item;
+        const kids = item.children ?? [];
+        for (let i = 0; i < kids.length; i++) {
+            const found = findObject(kids[i], name);
+            if (found)
+                return found;
+        }
+        return null;
+    }
+
     function fill(directory) {
         directory.entries.clear();
         directory.error = "";
@@ -182,6 +210,55 @@ ShellRoot {
             wait(120);
             check("clearing selection hides the selection actions", [win.selectionBarShown, pane.body.touchSelection, pane.selection.count], [false, false, 0]);
             check("clearing selection leaves touch selection", pane.body.touchSelection, false);
+        }
+
+        function test_selection_menu_button() {
+            const win = root.window;
+            const surface = win.contentItem.children.find(child => child.isFloatingWindowSurface === true);
+            SettingsData.motionDuration = -1;
+            win.minimumSize = Qt.size(1100, 760);
+            win.implicitWidth = 1100;
+            win.implicitHeight = 760;
+            tryCompare(surface, "width", 1100);
+            const pane = win.activePane;
+            pane.menusEnabled = true;
+            pane.navigate("/tmp");
+            pane.setViewMode("grid");
+            root.fill(pane.body.directory);
+            pane.selection.clear();
+            pane.body.touchSelection = false;
+            tryVerify(() => pane.body.view?.itemAtIndex(0) !== null);
+            const grid = pane.body.view;
+            grid.positionViewAtBeginning();
+            const tile = grid.itemAtIndex(0);
+            const tileCenter = tile.mapToItem(surface, tile.width / 2, tile.height / 2);
+            const p = tile.mapToItem(grid, tile.width / 2, tile.height / 2);
+            touchLong(grid, p.x, p.y);
+            tryVerify(() => findIn(surface, SelectionToolbar) !== null);
+            const toolbar = findIn(surface, SelectionToolbar);
+            const button = findObject(toolbar, "selectionMenuButton");
+            check("selection bar has a context menu button", button !== null, true);
+            const menu = win.menus.itemMenu;
+            check("context menu is closed before using the button", menu.visible, false);
+
+            const buttonTop = button.mapToItem(surface, button.width / 2, 0);
+            touchTap(button, button.width / 2, button.height / 2);
+            tryVerify(() => menu.visible);
+            const menuPoint = win.menus.mapToItem(surface, menu.x, menu.y);
+            const menuCenterX = menuPoint.x + menu.width / 2;
+            check("context menu button opens the item context menu", menu.visible, true);
+            check("context menu keeps the selection", pane.selection.paths, ["/tmp/document0"]);
+            check("context menu keeps touch selection", pane.body.touchSelection, true);
+            check("context menu has the right-click rows", menu.entries.some(row => row.id === "copy") && menu.entries.some(row => row.id === "trash"), true);
+            check("context menu opens above the button", Math.abs(menuPoint.y + menu.height + Theme.spacingS - buttonTop.y) <= 2, true);
+            check("context menu is centered on the button", Math.abs(menuCenterX - buttonTop.x) <= 2, true);
+            check("context menu is not anchored to the selected row", Math.abs(menuCenterX - tileCenter.x) > 2, true);
+            if (menu)
+                menu.close();
+            wait(150);
+            check("closing the button menu keeps the selection", pane.selection.paths, ["/tmp/document0"]);
+            check("closing the button menu keeps touch selection", pane.body.touchSelection, true);
+            check("closing the button menu restores file focus", pane.body.activeFocus, true);
         }
 
         function test_mixed_mouse_touch_keyboard() {

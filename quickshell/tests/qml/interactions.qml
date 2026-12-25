@@ -255,6 +255,25 @@ ShellRoot {
             pane.selection.clear();
             tryVerify(() => findIn(surface, SelectionToolbar) === null);
             check(view.bottomMargin, 0);
+            // Lazily loaded controls must come up on their first use.
+            const sortButton = findIn(win.topbar, FileSortButton);
+            verify(sortButton !== null);
+            check(sortButton.menuOpen, false);
+            sortButton.openMenu();
+            tryVerify(() => sortButton.menuOpen);
+            sortButton.closeMenu();
+            tryVerify(() => !sortButton.menuOpen);
+            check(win.topbar.menuVisible, false);
+            win.topbar.openMenu(win.topbar, "more");
+            tryVerify(() => win.topbar.menuVisible);
+            win.topbar.closeMenu();
+            tryVerify(() => !win.topbar.menuVisible);
+            const dialogs = win.dialogs;
+            check(dialogs.anyOpen, false);
+            dialogs.toggleShortcuts();
+            check(dialogs.anyOpen, true);
+            dialogs.toggleShortcuts();
+            check(dialogs.anyOpen, false);
             mouseClick(visual, visual.width / 2, visual.height / 2);
             mousePress(visual, visual.width / 2, visual.height / 2);
             mouseMove(visual, visual.width / 2 + 40, visual.height / 2);
@@ -396,22 +415,21 @@ ShellRoot {
                 return (item instanceof Sidebar ? [item] : []).concat(...item.children.map(sidebarsIn));
             }
             const drawer = sidebarsIn(host).find(item => item !== sidebar);
-            check([host.docked, splitter.visible, drawer.visible], [true, true, false]);
+            check([host.docked, splitter.visible, drawer === undefined || !drawer.visible], [true, true, true]);
             SettingsData.motionDuration = 2;
             const grip = splitter.mapToItem(host, splitter.width / 2, splitter.height / 2);
             const startWidth = host.dockedWidth;
             mousePress(host, grip.x, grip.y);
             for (let step = 1; step <= 4; step++) {
                 mouseMove(host, grip.x + step * Theme.spacingXL, grip.y);
-                check(drawer.visible, false);
+                check(drawer === undefined || !drawer.visible, true);
             }
             mouseRelease(host, grip.x + 4 * Theme.spacingXL, grip.y);
-            check([host.dockedWidth, drawer.visible], [startWidth + 4 * Theme.spacingXL, false]);
+            check([host.dockedWidth, drawer === undefined || !drawer.visible], [startWidth + 4 * Theme.spacingXL, true]);
             splitter.reset();
             SettingsData.motionDuration = -1;
             check(host.dockedWidth, startWidth);
 
-            const dialogs = win.dialogs;
             check(SettingsData.settingsWindow, "window");
             dialogs.openSettings();
             check([dialogs.settingsOpen, dialogs.inlineSettingsOpen, surface.visible, findIn(win.contentItem, SettingsView) === null], [true, false, true, true]);
@@ -474,6 +492,7 @@ ShellRoot {
             check(backgroundMenuSpy.count, 1);
             check(pane.selection.paths, ["/tmp/document1"]);
             pane.menusEnabled = true;
+
             root.log.info("FIXTURE PASS");
         }
     }
