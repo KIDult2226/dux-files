@@ -22,6 +22,16 @@ function steppedZoom(zoom, direction) {
     return clampZoom(direction > 0 ? zoom * zoomStep : zoom / zoomStep);
 }
 
+function pinchZoom(startZoom, scale) {
+    return clampZoom(startZoom * scale);
+}
+
+function swipeStep(dx, dy, width) {
+    if (Math.abs(dx) < Math.max(48, width * 0.12) || Math.abs(dx) < Math.abs(dy) * 1.5)
+        return 0;
+    return dx < 0 ? 1 : -1;
+}
+
 function normalizeAngle(angle) {
     return ((angle % 360) + 360) % 360;
 }

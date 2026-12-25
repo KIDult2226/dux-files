@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell.Io
 import qs.Common
 import qs.Services
 import qs.DCommon.FileBrowser
@@ -13,6 +14,28 @@ Item {
     property bool internalOnly: false
 
     signal trashRequested(var paths, string subject)
+
+    property int dragToken: 0
+    property string grabUrl: ""
+    property string portalKey: ""
+    property bool grabDone: false
+    property bool portalDone: false
+    property bool launched: false
+    property int shelfNotifiedToken: 0
+
+    function setShelfDragActive(active, token) {
+        if (active) {
+            if (shelfNotifiedToken === token)
+                return;
+            shelfNotifiedToken = token;
+            shelfDragBegin.running = true;
+            return;
+        }
+        if (shelfNotifiedToken !== token)
+            return;
+        shelfNotifiedToken = 0;
+        shelfDragEnd.running = true;
+    }
 
     function applyDrop(paths, dest, action) {
         if (dest === TrashService.filesPath) {
@@ -39,11 +62,43 @@ Item {
         DragService.plainDrop(paths, dest, resolved => controller.applyDrop(paths, dest, resolved));
     }
 
+    function launchDrag() {
+        if (launched || !grabDone || !portalDone || dragToken !== DragService.generation)
+            return;
+        launched = true;
+        const key = portalKey;
+        const image = grabUrl;
+        const token = dragToken;
+        // Let the current input event/grab settle before starting the native drag.
+        Qt.callLater(() => {
+            if (token !== DragService.generation || token !== dragToken) {
+                setShelfDragActive(false, token);
+                return;
+            }
+            dragSource.Drag.mimeData = DragService.mimeData(key);
+            dragSource.Drag.imageSource = image;
+            dragSource.Drag.hotSpot = Qt.point(dragGhost.width / 2, dragGhost.height / 2);
+            dragSource.Drag.active = true;
+            dragSource.Drag.startDrag();
+            dragSource.Drag.active = false;
+            DragService.end();
+            setShelfDragActive(false, token);
+        });
+    }
+
     function beginDrag(paths, entry) {
         if (paths.length === 0)
             return;
+        portalFallback.stop();
         DragService.begin(paths, internalOnly);
-        const drag = DragService.generation;
+        dragToken = DragService.generation;
+        grabUrl = "";
+        portalKey = "";
+        grabDone = false;
+        portalDone = false;
+        launched = false;
+        if (!internalOnly)
+            setShelfDragActive(true, dragToken);
         dragGhost.count = paths.length;
         dragGhost.iconName = entry?.iconName ?? "";
         dragGhost.thumbnail = entry?.thumbnail ?? "";
@@ -51,36 +106,35 @@ Item {
         dragGhost.path = entry?.path ?? "";
         dragGhost.isDir = entry?.isDir ?? false;
 
-        let grabDone = false;
-        let portalDone = false;
-        let grabUrl = "";
-        let portalKey = "";
-
-        function launch() {
-            if (!grabDone || !portalDone || drag !== DragService.generation)
+        const grabToken = dragToken;
+        const started = dragGhost.grabToImage(result => {
+            if (grabToken !== DragService.generation || grabToken !== dragToken) {
+                setShelfDragActive(false, grabToken);
                 return;
-            dragSource.Drag.mimeData = DragService.mimeData(portalKey);
-            dragSource.Drag.imageSource = grabUrl;
-            dragSource.Drag.active = true;
-            dragSource.Drag.startDrag();
-            dragSource.Drag.active = false;
-            DragService.end();
-        }
-
-        dragGhost.grabToImage(result => {
-            grabUrl = result.url;
+            }
+            grabUrl = result?.url ?? "";
             grabDone = true;
-            launch();
+            launchDrag();
         });
+        if (!started) {
+            grabUrl = "";
+            grabDone = true;
+            launchDrag();
+        }
         if (internalOnly) {
             portalDone = true;
-            launch();
+            launchDrag();
             return;
         }
+        // Do not let a slow/absent desktop portal block native URI-list drags.
+        portalFallback.restart();
         DragService.exportPortal(paths, key => {
+            if (dragToken !== DragService.generation)
+                return;
             portalKey = key;
             portalDone = true;
-            launch();
+            portalFallback.stop();
+            launchDrag();
         });
     }
 
@@ -98,9 +152,37 @@ Item {
         action: DragService.action
     }
 
+    Timer {
+        id: portalFallback
+
+        interval: 80
+        repeat: false
+        onTriggered: {
+            if (controller.launched || controller.dragToken !== DragService.generation)
+                return;
+            controller.portalDone = true;
+            controller.launchDrag();
+        }
+    }
+
+    Process {
+        id: shelfDragBegin
+        command: ["dms", "ipc", "call", "transferShelf", "dragBegin"]
+        onExited: running = false
+    }
+
+    Process {
+        id: shelfDragEnd
+        command: ["dms", "ipc", "call", "transferShelf", "dragEnd"]
+        onExited: running = false
+    }
+
     Item {
         id: dragSource
 
+        width: 1
+        height: 1
+        opacity: 0
         Drag.dragType: Drag.None
         Drag.supportedActions: Qt.CopyAction | Qt.MoveAction | Qt.LinkAction
     }

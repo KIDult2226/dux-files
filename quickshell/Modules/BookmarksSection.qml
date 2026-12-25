@@ -71,6 +71,8 @@ FilePlaceSection {
         onReordered: indices => BookmarksService.reorder(section.fullOrder(indices.map(index => section.bookmarks[index].path)))
 
         delegate: FilePlaceRow {
+            property bool touchLongPressed: false
+
             id: row
 
             required property var modelData
@@ -82,6 +84,19 @@ FilePlaceSection {
             readonly property bool saved: kind === "bookmark"
             readonly property string target: section.targetOf(modelData)
             readonly property bool dragging: reorderList.draggingIndex === index
+
+            function presentMenu(point) {
+                switch (row.kind) {
+                case "recent":
+                    section.recentMenuRequested(point.x, point.y);
+                    return;
+                case "trash":
+                    section.trashMenuRequested(point.x, point.y);
+                    return;
+                default:
+                    section.menuRequested(row.modelData.path, point.x, point.y);
+                }
+            }
 
             width: reorderList.width
             label: recent ? I18n.tr("Recent", "recent files view header and sidebar entry") : trash ? I18n.tr("Trash", "trash view header and sidebar entry") : section.labelFor(modelData)
@@ -101,7 +116,11 @@ FilePlaceSection {
             springLoad: saved
             z: dragging ? 1 : 0
             opacity: dragging ? Theme.pendingOpacity : 1
-            onClicked: section.navigateRequested(target)
+            onClicked: {
+                if (touchLongPressed)
+                    return;
+                section.navigateRequested(target);
+            }
             onMiddleClicked: section.tabRequested(target)
             onDropped: drop => section.dropRequested(target, drop)
             onSpringLoaded: section.navigateRequested(target)
@@ -117,23 +136,34 @@ FilePlaceSection {
 
             TapHandler {
                 acceptedButtons: Qt.RightButton
-                onTapped: point => {
-                    const mapped = row.mapToItem(section, point.position.x, point.position.y);
-                    switch (row.kind) {
-                    case "recent":
-                        section.recentMenuRequested(mapped.x, mapped.y);
-                        return;
-                    case "trash":
-                        section.trashMenuRequested(mapped.x, mapped.y);
-                        return;
-                    default:
-                        section.menuRequested(row.modelData.path, mapped.x, mapped.y);
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                onTapped: point => row.presentMenu(row.mapToItem(section, point.position.x, point.position.y))
+            }
+
+            // Touch has no right button: long-press opens the same menu. The
+            // release still clicks the row, so onClicked checks touchLongPressed
+            // before navigating.
+            TapHandler {
+                acceptedDevices: PointerDevice.TouchScreen
+                longPressThreshold: 0.5
+                onLongPressed: {
+                    row.touchLongPressed = true;
+                    row.presentMenu(row.mapToItem(section, point.position.x, point.position.y));
+                }
+                onPressedChanged: {
+                    if (!pressed) {
+                        Qt.callLater(() => {
+                            row.touchLongPressed = false;
+                        });
                     }
                 }
             }
 
             DragHandler {
                 target: null
+                // Touch drags must scroll the sidebar; only the mouse/touchpad
+                // reorders saved places (touch uses the long-press menu).
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                 xAxis.enabled: false
                 enabled: reorderList.count > 1
                 onGrabChanged: (transition, point) => {

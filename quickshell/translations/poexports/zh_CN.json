@@ -138,7 +138,7 @@
     "Administrator access is not available because %1 is not installed": "无法进行管理员访问，因为未安装%1"
   },
   "Administrator access is not available because the %1 policy is not installed": {
-    "Administrator access is not available because the %1 policy is not installed": ""
+    "Administrator access is not available because the %1 policy is not installed": "管理员权限不可用，因为未安装 %1 策略"
   },
   "Administrator access is not available inside the sandbox": {
     "Administrator access is not available inside the sandbox": "沙箱内无法获取管理员权限"
@@ -261,7 +261,7 @@
     "Browsing %1 without extracting it": "浏览%1中，未解压"
   },
   "Browsing shows the contents like a folder without unpacking.": {
-    "Browsing shows the contents like a folder without unpacking.": ""
+    "Browsing shows the contents like a folder without unpacking.": "浏览会像文件夹一样显示内容，而不会解压。"
   },
   "Cancel": {
     "Cancel": "取消"
@@ -381,7 +381,7 @@
     "Connected": "已连接"
   },
   "Connected, but the share has no local folder. The %1 service may not be running.": {
-    "Connected, but the share has no local folder. The %1 service may not be running.": ""
+    "Connected, but the share has no local folder. The %1 service may not be running.": "已连接，但该共享没有本地文件夹。%1 服务可能未运行。"
   },
   "Contents": {
     "Contents": "内容"
@@ -927,7 +927,7 @@
     "Mount": "挂载"
   },
   "Mounted and removable drives.": {
-    "Mounted and removable drives.": ""
+    "Mounted and removable drives.": "已挂载和可移动驱动器。"
   },
   "Mounted network locations and Connect to Server.": {
     "Mounted network locations and Connect to Server.": "已挂载网络地址和连接到服务器。"
@@ -990,7 +990,7 @@
     "Network": "网络"
   },
   "Network entries in %1 that are not mounted.": {
-    "Network entries in %1 that are not mounted.": ""
+    "Network entries in %1 that are not mounted.": "%1 中未挂载的网络条目。"
   },
   "Network in the sidebar": {
     "Network in the sidebar": "侧边栏中的网络"
@@ -999,7 +999,7 @@
     "Network locations are unavailable because %1 is not running": "无法访问网络地址，因为%1未在运行"
   },
   "Network locations are unavailable because the sandbox cannot reach %1": {
-    "Network locations are unavailable because the sandbox cannot reach %1": ""
+    "Network locations are unavailable because the sandbox cannot reach %1": "网络位置不可用，因为沙盒无法访问 %1"
   },
   "Never": {
     "Never": "从不"
@@ -1356,7 +1356,7 @@
     "Restore": "还原"
   },
   "Restore default": {
-    "Restore default": ""
+    "Restore default": "恢复默认"
   },
   "Restored": {
     "Restored": "已还原"
@@ -1377,7 +1377,7 @@
     "Reverse the sort order": "反转排序顺序"
   },
   "Revision": {
-    "Revision": ""
+    "Revision": "修订版本"
   },
   "Ripple effects": {
     "Ripple effects": "波纹效果"
@@ -1506,7 +1506,7 @@
     "Show file extensions": "显示文件后缀名"
   },
   "Show games": {
-    "Show games": ""
+    "Show games": "显示游戏"
   },
   "Show hidden files": {
     "Show hidden files": "显示隐藏文件"
@@ -1521,7 +1521,7 @@
     "Show thumbnails": "显示缩略图"
   },
   "Show unmounted network mounts": {
-    "Show unmounted network mounts": ""
+    "Show unmounted network mounts": "显示未挂载的网络挂载"
   },
   "Showing the first %1 results": {
     "Showing the first %1 results": "仅显示前 %1 个结果"
@@ -1593,7 +1593,7 @@
     "Stop measuring": "停止统计"
   },
   "Such as a separate %1.": {
-    "Such as a separate %1.": ""
+    "Such as a separate %1.": "例如单独的 %1。"
   },
   "Support %1": {
     "Support %1": "支持%1"
@@ -1965,7 +1965,7 @@
     "h j k l move, / searches.": "h j k l 移动，/ 搜索。"
   },
   "heroic epic gog amazon": {
-    "heroic epic gog amazon": ""
+    "heroic epic gog amazon": "heroic epic gog amazon 游戏"
   },
   "history recently used opened sidebar": {
     "history recently used opened sidebar": "历史 最近使用 已打开 侧边栏"
@@ -1995,7 +1995,7 @@
     "locale translation interface": "区域设置 翻译 界面"
   },
   "lutris wine prefix": {
-    "lutris wine prefix": ""
+    "lutris wine prefix": "lutris wine 前缀 lutris wine prefix"
   },
   "mount usb removable sidebar": {
     "mount usb removable sidebar": "挂载 usb 可移动 侧边栏"
@@ -2022,7 +2022,7 @@
     "quit exit hide daemon keep running": "退出 隐藏 守护进程 保持运行"
   },
   "reddit subreddit forum": {
-    "reddit subreddit forum": ""
+    "reddit subreddit forum": "reddit 子版块 论坛 subreddit forum"
   },
   "remote sftp smb previews": {
     "remote sftp smb previews": "远程 sftp smb 预览"
@@ -2049,7 +2049,7 @@
     "steam heroic lutris proton games sidebar hide": "Steam Heroic Lutris Proton 游戏 侧边栏 隐藏"
   },
   "steam proton valve": {
-    "steam proton valve": ""
+    "steam proton valve": "steam proton valve"
   },
   "suffix type filename": {
     "suffix type filename": "后缀 类型 文件名"
@@ -2073,13 +2073,13 @@
     "type-ahead jump filter search keyboard": "即时输入 跳转 筛选 搜索 键盘"
   },
   "wine prefix proton compatdata": {
-    "wine prefix proton compatdata": ""
+    "wine prefix proton compatdata": "wine 前缀 proton compatdata wine prefix"
   },
   "xdg-desktop-portal": {
     "xdg-desktop-portal": "xdg-desktop-portal"
   },
   "xdg-open handlr mimeo opener default application launch": {
-    "xdg-open handlr mimeo opener default application launch": ""
+    "xdg-open handlr mimeo opener default application launch": "xdg-open handlr mimeo 打开方式 默认应用 启动 opener default application launch"
   },
   "zip tar unpack compressed extract browse": {
     "zip tar unpack compressed extract browse": "ZIP TAR 加压 压缩文件 解压 浏览"
@@ -2089,5 +2089,50 @@
   },
   "zoom thumbnails tiles": {
     "zoom thumbnails tiles": "缩放 缩略图 图块"
+  },
+  "%1, %2 matches": {
+    "%1, %2 matches": "%1，%2 个匹配"
+  },
+  "Open the bookmark menu": {
+    "Open the bookmark menu": "打开书签菜单"
+  },
+  "Rename the bookmark": {
+    "Rename the bookmark": "重命名书签"
+  },
+  "Search results": {
+    "Search results": "搜索结果"
+  },
+  "Search settings": {
+    "Search settings": "搜索设置"
+  },
+  "Decrease": {
+    "Decrease": "减少"
+  },
+  "Extract archives on open": {
+    "Extract archives on open": "打开时解压归档"
+  },
+  "Extract to…": {
+    "Extract to…": "解压到…"
+  },
+  "Increase": {
+    "Increase": "增加"
+  },
+  "Off leaves decorations to the compositor. Applies to new windows.": {
+    "Off leaves decorations to the compositor. Applies to new windows.": "关闭时将窗口装饰交给合成器。对新窗口生效。"
+  },
+  "Open in the other pane": {
+    "Open in the other pane": "在另一窗格中打开"
+  },
+  "Title bars": {
+    "Title bars": "标题栏"
+  },
+  "Unpacks into a folder beside it.": {
+    "Unpacks into a folder beside it.": "解压到旁边的文件夹中。"
+  },
+  "decorations csd window header": {
+    "decorations csd window header": "窗口装饰 csd 标题栏"
+  },
+  "zip tar unpack compressed": {
+    "zip tar unpack compressed": "zip tar 解压 压缩"
   }
 }
