@@ -1,3 +1,43 @@
+> [!IMPORTANT]
+> **Y900 / 8E (SM8750) fork modifications** — maintained by [KIDult2226](https://github.com/KIDult2226) · part of the [Y900 / TB522FU Linux porting hub](https://github.com/KIDult2226/y900-porting).
+>
+> **通用 / Universal**
+> - Unified touch/mouse selection and scrolling, Flickable scroll ownership, long-press selection separated from the context menu, two-finger tap menu, selection action bar with an anchored context-menu button, 3px touch drag threshold, native drag ghost and touch drag launch.
+> - Dialogs, menus, the overlay sidebar and the sort dropdown load on first use; the desktop portal theme probe runs asynchronously to cut cold start.
+> - Chinese UI translations, QML regression fixtures and container QML test workflow.
+>
+> **Y900 / 8E (SM8750) 专用 / specific**
+> - Y900 touch drag-and-drop ghost, right-edge transfer-shelf peek/drop, 3x HiDPI layout and keyboard/touch parity.
+> - Packages are pinned by `desktop-env-forks` stack releases (aarch64/x86_64). The tablet never compiles and only installs prebuilt packages.
+>
+> **Branch**: `main`, rebased on `duxlabs-dev/dux-files` `cc5f8ec` (2026-12-25) · Upstream PRs: duxlabs-dev/dux-files#150 and duxlabs-dev/dux-qml-common#81 (history untouched; fork work continues on `main`).
+
+---
+
+## 总览 / Overview
+
+![Y900 Dux Files 总览](docs/assets/y900/overview.png)
+
+实机：Lenovo Y900 13"（TB522FU / SM8750）· Arch Linux ARM64 · niri + Dux Shell 2.0 · 3840×2560 @120Hz 3× HiDPI · 中文界面。
+
+### 一眼看懂有什么改变 / At a glance
+
+| 功能 | 上游原版 | Y900 / 本 fork |
+| --- | --- | --- |
+| 长按 | 弹出右键菜单，与触屏选择冲突 | 长按只进入选择；顶部显示“已选择 N 项”操作栏（复制/剪切/删除/更多菜单） |
+| 多选与菜单 | 以鼠标右键为主 | 选择态轻点继续多选；操作栏“更多”按钮（菜单锚定在按钮上方）或双指轻点呼出选中项菜单 |
+| 拖拽/中转 | 无触屏原生拖拽 | 长按超过 3 px 阈值即可拖拽：原生 Wayland ghost 跟随手指，右缘中转站 peek → 展开 → 落卡 |
+| 触屏/鼠标 | 合成鼠标事件易重复触发 | 统一 touch/mouse 选择与 Flickable 滚动；中文界面与 3× HiDPI 布局 |
+
+### GIF 演示 / Demos
+
+| 功能 | 演示 |
+| --- | --- |
+| 长按选择 → 多选 → 双指菜单 | ![Touch selection and two-finger menu](docs/assets/y900/demo-selection.gif) |
+| 触屏拖拽 ghost → 中转站 peek/展开/落卡 | ![Drag to transfer shelf](docs/assets/y900/demo-drag-shelf.gif) |
+
+---
+
 # Dux Files
 
 <div align="center">
@@ -10,6 +50,8 @@ Built with [Quickshell](https://quickshell.org/) and [Go](https://go.dev/)
 </div>
 
 Dux Files is a standalone file manager for Wayland. A small Go daemon does the file work and a Quickshell UI sits on top of it. It looks and feels like the rest of the dux desktop and picks up Dux Shell's colors when DMS is running, but it works fine on its own.
+
+The [desktop fork](https://github.com/KIDult2226/desktop-env-forks) shares its file rows with Dux Shell. Tap to open, hold to enter selection, or swipe to scroll. A touch no longer also presses the mouse layer. This applies to list, grid and column views without a separate tablet mode.
 
 ## Features
 
