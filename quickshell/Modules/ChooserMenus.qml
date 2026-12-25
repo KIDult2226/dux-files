@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.Common
 import qs.Services
+import qs.DCommon.Common as DC
 
 Item {
     id: menus
@@ -14,10 +15,38 @@ Item {
     function showItemMenu(pointX, pointY) {
         if (pane.virtualActive)
             return;
+        openItemMenuAt(pane.mapToItem(menus, pointX, pointY));
+    }
+
+    function openItemMenuAt(point) {
         backgroundMenu.close();
-        const point = pane.mapToItem(menus, pointX, pointY);
         itemMenu.live = true;
         itemMenu.openAt(point.x, point.y);
+    }
+
+    property bool _selectionMenuAnchored: false
+    property point _selectionMenuAnchor: Qt.point(0, 0)
+
+    function placeSelectionMenu() {
+        if (!_selectionMenuAnchored)
+            return;
+        const margin = DC.Style.menuScreenMargin;
+        const width = itemMenu.width;
+        const height = itemMenu.height;
+        itemMenu.x = Math.max(margin, Math.min(menus.width - width - margin, _selectionMenuAnchor.x - width / 2));
+        itemMenu.y = Math.max(margin, _selectionMenuAnchor.y - height - Theme.spacingS);
+    }
+
+    function showSelectionMenu(source) {
+        if (pane.virtualActive)
+            return;
+        _selectionMenuAnchor = source.mapToItem(menus, source.width / 2, 0);
+        _selectionMenuAnchored = true;
+        backgroundMenu.close();
+        itemMenu.live = true;
+        itemMenu.openAt(_selectionMenuAnchor.x, _selectionMenuAnchor.y);
+        placeSelectionMenu();
+        Qt.callLater(placeSelectionMenu);
     }
 
     function showBackgroundMenu(pointX, pointY) {
@@ -111,12 +140,27 @@ Item {
         }
     }
 
+    Connections {
+        target: itemMenu
+
+        function onWidthChanged() {
+            menus.placeSelectionMenu();
+        }
+        function onHeightChanged() {
+            menus.placeSelectionMenu();
+        }
+        function onClosed() {
+            menus._selectionMenuAnchored = false;
+        }
+    }
+
     FileContextMenu {
         id: itemMenu
 
         property bool live: false
 
         anchorItem: menus
+        lazy: true
         forPicker: true
         selectionCount: live ? menus.pane.selectedEntries.length : 0
         hasDirectory: live && menus.pane.selectedEntries.length > 0 && menus.pane.selectedEntries.every(entry => entry.isDir)

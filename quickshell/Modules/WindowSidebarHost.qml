@@ -19,7 +19,7 @@ Item {
     readonly property bool compact: width < FilesMetrics.sidebarOverlayBreakpoint
     readonly property bool docked: !compact
     readonly property bool dockedOpen: docked && !SettingsData.sidebarCollapsed
-    readonly property bool focused: ItemTree.isInside(focusItem, dockedSidebar) || ItemTree.isInside(focusItem, overlaySidebar)
+    readonly property bool focused: ItemTree.isInside(focusItem, dockedSidebar) || (overlaySidebarLoader.active && ItemTree.isInside(focusItem, overlaySidebarLoader.item))
     readonly property alias dockedWidth: sidebarSlot.width
     readonly property alias dockedFullWidth: sidebarSlot.expandedWidth
     readonly property alias sliding: slideAnimation.running
@@ -27,6 +27,11 @@ Item {
     onCompactChanged: {
         if (!compact)
             overlayOpen = false;
+    }
+
+    onOverlayOpenChanged: {
+        if (overlayOpen)
+            overlaySidebarLoader.active = true;
     }
 
     function toggle() {
@@ -38,13 +43,15 @@ Item {
     }
 
     function takeFocus() {
-        if (compact)
+        if (compact) {
             overlayOpen = true;
-        else
+            overlaySidebarLoader.active = true;
+        } else {
             SettingsData.sidebarCollapsed = false;
-        const sidebar = compact ? overlaySidebar : dockedSidebar;
-        const shown = compact ? sidebarOverlay.visible : dockedSidebar.visible;
-        if (!shown) {
+        }
+        const sidebar = compact ? overlaySidebarLoader.item : dockedSidebar;
+        const shown = compact ? sidebarOverlay.visible && sidebar !== null : dockedSidebar.visible;
+        if (!shown || !sidebar) {
             focusPending = true;
             return;
         }
@@ -231,11 +238,22 @@ Item {
             onClicked: host.overlayOpen = false
         }
 
-        WindowSidebar {
-            id: overlaySidebar
+        Loader {
+            id: overlaySidebarLoader
 
             anchors.fill: parent
             anchors.topMargin: overlayToggle.y + overlayToggle.height + FilesMetrics.sidebarPadding
+            active: false
+            asynchronous: false
+            onLoaded: {
+                if (host.focusPending && item)
+                    host.focusIfPending(item);
+            }
+            sourceComponent: WindowSidebar {
+                id: overlaySidebar
+
+                anchors.fill: parent
+            }
         }
     }
 }

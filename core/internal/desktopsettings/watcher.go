@@ -43,6 +43,7 @@ type Watcher struct {
 	available bool
 	scheme    uint32
 	iconTheme string
+	closed    bool
 }
 
 func New(publish Publisher) *Watcher {
@@ -82,6 +83,11 @@ func (w *Watcher) Start() error {
 	}
 
 	w.mu.Lock()
+	if w.closed {
+		w.mu.Unlock()
+		conn.Close()
+		return nil
+	}
 	if value, ok := asUint32(scheme); ok && schemeErr == nil {
 		w.available = true
 		w.scheme = value
@@ -101,12 +107,51 @@ func (w *Watcher) Start() error {
 
 	signals := make(chan *dbus.Signal, 16)
 	conn.Signal(signals)
+	w.mu.Lock()
+	if w.closed {
+		w.mu.Unlock()
+		conn.Close()
+		return nil
+	}
 	w.conn = conn
+	w.mu.Unlock()
 	go w.loop(signals)
 	return nil
 }
 
+// StartAsync connects to the portal off the startup path. The UI can ask for the
+// defaults immediately and receives the real values as update events once the
+// portal answers, so a cold xdg-desktop-portal never delays the window.
+func (w *Watcher) StartAsync() {
+	go func() {
+		if err := w.Start(); err != nil {
+			log.Debugf("desktop settings portal watcher unavailable: %v", err)
+			return
+		}
+		if w.publish == nil {
+			return
+		}
+		w.mu.RLock()
+		scheme := ColorScheme{Available: w.available, ColorScheme: w.scheme}
+		theme := w.iconTheme
+		closed := w.closed
+		w.mu.RUnlock()
+		if closed {
+			return
+		}
+		if scheme.Available {
+			w.publish(ColorSchemeTopic, scheme)
+		}
+		if theme != "" {
+			w.publish(IconThemeTopic, IconTheme{Theme: theme})
+		}
+	}()
+}
+
 func (w *Watcher) Close() {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.closed = true
 	if w.conn == nil {
 		return
 	}

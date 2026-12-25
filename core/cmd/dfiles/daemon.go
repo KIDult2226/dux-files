@@ -137,9 +137,7 @@ func bootDaemonServices(ctx context.Context, ownsWindow bool) (*daemonServices, 
 	}
 
 	settingsWatcher := desktopsettings.New(bus.Publish)
-	if err := settingsWatcher.Start(); err != nil {
-		log.Warnf("desktop settings portal watcher unavailable: %v", err)
-	}
+	settingsWatcher.StartAsync()
 
 	deps := ipc.Deps{
 		Bus:       bus,

@@ -11,6 +11,7 @@ DMenu {
     id: menu
 
     property int selectionCount: 0
+    property bool lazy: false
     property bool hasDirectory: false
     property bool singleImage: false
     property bool hasClipboard: false
@@ -151,7 +152,7 @@ DMenu {
     }
 
     Repeater {
-        model: menu.entries
+        model: !menu.lazy || menu.visible || menu.live === true ? menu.entries : []
 
         Item {
             id: slot

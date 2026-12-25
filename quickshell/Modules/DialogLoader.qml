@@ -5,6 +5,6 @@ Loader {
 
     default property alias dialog: loader.sourceComponent
     readonly property bool open: item?.visible ?? false
-
+    active: false
     asynchronous: true
 }
