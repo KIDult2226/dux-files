@@ -4,6 +4,7 @@
 > **通用 / Universal**
 > - Unified touch/mouse selection and scrolling, Flickable scroll ownership, long-press selection separated from the context menu, two-finger tap menu, selection action bar with an anchored context-menu button, 3px touch drag threshold, native drag ghost and touch drag launch.
 > - Dialogs, menus, the overlay sidebar and the sort dropdown load on first use; the desktop portal theme probe runs asynchronously to cut cold start.
+> - Host benchmark (7 restarts, real Wayland, isolated profile): window-mapped median 1072.6 ms → 964.0 ms (fresh runtime) and 670.8 ms → 572.8 ms (stable runtime/config extraction); fresh empty profile 1205.6 ms → 1001.1 ms. Qt 6 `make lint-qml` passes.
 > - Chinese UI translations, QML regression fixtures and container QML test workflow.
 >
 > **Y900 / 8E (SM8750) 专用 / specific**
