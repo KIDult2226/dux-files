@@ -132,8 +132,8 @@ ShellRoot {
         SignalSpy { id: activateSpy; signalName: "activateRequested" }
 
         function settle(v) {
-            for (let i = 0; i < 40; i++) {
-                if (!v.moving && !v.flicking)
+            for (let i = 0; i < 60; i++) {
+                if (!v.moving && !v.flicking && !(v.isMomentumActive === true))
                     return;
                 wait(40);
             }
