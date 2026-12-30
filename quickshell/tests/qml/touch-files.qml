@@ -135,10 +135,12 @@ ShellRoot {
         }
 
         function settle(v) {
-            for (let i = 0; i < 40; i++) {
-                if (!v.moving && !v.flicking)
+            let last = null;
+            for (let i = 0; i < 50; i++) {
+                if (last !== null && Math.abs(v.contentY - last) < 0.01 && !v.moving && !v.flicking)
                     return;
-                wait(40);
+                last = v.contentY;
+                wait(50);
             }
         }
 
